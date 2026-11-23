@@ -91,7 +91,7 @@ input[type=number]{width:96px;font-family:var(--f-mono)}
 .panel{display:flex;flex-direction:column;gap:16px}
 [hidden]{display:none!important}
 .chip[aria-pressed="true"] small{opacity:1}
-.summary{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}
+.summary{display:grid;grid-template-columns:repeat(7,1fr);border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}
 @media (max-width:900px){.summary{grid-template-columns:repeat(2,1fr)}}
 .stat{padding:14px 16px;display:flex;flex-direction:column;gap:2px;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-width:0;cursor:pointer;background:none;text-align:left;font:inherit;color:inherit}
 .stat:hover{background:var(--soft)}
@@ -1060,7 +1060,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     <div class="toolbar">
       <div class="field"><span class="flabel">Jumlah titik di zona</span><div class="chips" id="nChips"></div></div>
       <div class="field"><label for="fStatus">Status</label><select id="fStatus">
-        <option value="all">Semua</option><option value="bersampel">Zona bersampel</option><option value="gagal">SBR gagal</option><option value="lolos">SBR lolos</option><option value="k2l">2 titik, SBR lolos, kurang 1</option><option value="k2g">2 titik, SBR gagal, kurang 1</option><option value="satuN">1 titik sampel normal</option><option value="satuI">1 titik individual (zona khusus)</option><option value="kosong">Belum ada titik</option><option value="indiv">Sampel individual lebih dari batas</option></select></div>
+        <option value="all">Semua</option><option value="bersampel">Zona bersampel</option><option value="gagal">SBR gagal</option><option value="lolos">SBR lolos</option><option value="k2l">2 titik, SBR lolos, kurang 1</option><option value="k2g">2 titik, SBR gagal, kurang 1</option><option value="k2i">2 titik ada individualnya</option><option value="n2i1">2 normal + 1 individual</option><option value="i3">3+ titik individual semua</option><option value="satuN">1 titik sampel normal</option><option value="satuI">1 titik individual (zona khusus)</option><option value="kosong">Belum ada titik</option><option value="indiv">Sampel individual lebih dari batas</option></select></div>
       <div class="field"><label for="fQ">Cari NOZN / surveyor</label><input type="text" id="fQ" placeholder="misal 1376 atau Sri"></div>
       <div class="spacer"></div>
       <span class="copied" id="copied1" aria-live="polite"></span>
@@ -1823,6 +1823,9 @@ function render(){
     tile("k2l","warn","2 titik, SBR lolos",fmt(cc.k2l),"kurang 1 titik buat jadi 3")+
     tile("k2g","bad","2 titik, SBR gagal",fmt(cc.k2g),"kurang 1 titik, SBR juga belum masuk")+
     tile("satuN","warn","1 titik normal",fmt(cc.satuN),"kurang 2 titik, SBR belum bisa dihitung")+
+    tile("k2i","warn","2 titik ada individualnya",fmt(cc.k2i),"1 normal + 1 individual / 2 individual, kurang 1")+
+    tile("n2i1","","2 normal + 1 individual",fmt(cc.n2i1),"3 titik, SBR cuma dari 2 titik normal")+
+    tile("i3","","3+ titik, individual semua",fmt(cc.i3),"jumlah cukup, tapi gak ada nilai buat SBR")+
     tile("satuI","","1 titik individual",fmt(cc.satuI),"cuma individual; kalau bukan zona khusus (bandara/makam) tetap butuh 3")+
     tile("kosong","bad","Belum ada titik",fmt(KOS.length),"zona kosong, akun diperkirain dari pembagian area")+
     tile("indiv",Z.some(z=>z.indOver)?"bad":"",`Individual > ${P.maxInd}`,fmt(Z.filter(z=>z.indOver).length),`zona · ${fmt(Z.reduce((a,z)=>a+z.nInd,0))} sampel individual total`);
@@ -1843,7 +1846,9 @@ function render(){
 }
 function zoneCats(){
   const tt=z=>z.ss.filter(s=>s.ok||s.kind==="indkos");
-  return { bersampel:()=>true, k2l:z=>tt(z).length===2 && z.sbrState!=="gagal", k2g:z=>tt(z).length===2 && z.sbrState==="gagal",
+  const ni=z=>tt(z).filter(s=>s.isInd).length;
+  return { bersampel:()=>true, k2l:z=>tt(z).length===2 && ni(z)===0 && z.sbrState!=="gagal", k2g:z=>tt(z).length===2 && ni(z)===0 && z.sbrState==="gagal",
+    k2i:z=>tt(z).length===2 && ni(z)>=1, n2i1:z=>tt(z).length===3 && ni(z)===1, i3:z=>tt(z).length>=3 && ni(z)===tt(z).length,
     satuN:z=>{ const a=tt(z); return a.length===1 && !a[0].isInd; }, satuI:z=>{ const a=tt(z); return a.length===1 && a[0].isInd; } };
 }
 function kosongZones(R){

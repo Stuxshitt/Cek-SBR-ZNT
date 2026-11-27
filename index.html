@@ -1060,7 +1060,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     <div class="toolbar">
       <div class="field"><span class="flabel">Jumlah titik di zona</span><div class="chips" id="nChips"></div></div>
       <div class="field"><label for="fStatus">Status</label><select id="fStatus">
-        <option value="all">Semua</option><option value="bersampel">Zona bersampel</option><option value="gagal">SBR gagal</option><option value="lolos">SBR lolos</option><option value="k2l">2 titik, SBR lolos, kurang 1</option><option value="k2g">2 titik, SBR gagal, kurang 1</option><option value="k2i">2 titik ada individualnya</option><option value="n2i1">2 normal + 1 individual</option><option value="i3">3+ titik individual semua</option><option value="satuN">1 titik sampel normal</option><option value="satuI">1 titik individual (zona khusus)</option><option value="kosong">Belum ada titik</option><option value="indiv">Sampel individual lebih dari batas</option></select></div>
+        <option value="all">Semua</option><option value="bersampel">Zona bersampel</option><option value="gagal">SBR gagal</option><option value="lolos">SBR lolos</option><option value="k2l">2 titik, SBR lolos, kurang 1</option><option value="k2g">2 titik, SBR gagal, kurang 1</option><option value="k2i">2 titik ada individualnya</option><option value="n2i1">2 normal + 1 individual (udah dinilai)</option><option value="n2i1k">2 normal + 1 individual belum dinilai</option><option value="i3">3+ titik individual semua</option><option value="satuN">1 titik sampel normal</option><option value="satuI">1 titik individual (zona khusus)</option><option value="kosong">Belum ada titik</option><option value="indiv">Sampel individual lebih dari batas</option></select></div>
       <div class="field"><label for="fQ">Cari NOZN / surveyor</label><input type="text" id="fQ" placeholder="misal 1376 atau Sri"></div>
       <div class="spacer"></div>
       <span class="copied" id="copied1" aria-live="polite"></span>
@@ -1824,7 +1824,8 @@ function render(){
     tile("k2g","bad","2 titik, SBR gagal",fmt(cc.k2g),"kurang 1 titik, SBR juga belum masuk")+
     tile("satuN","warn","1 titik normal",fmt(cc.satuN),"kurang 2 titik, SBR belum bisa dihitung")+
     tile("k2i","warn","2 titik ada individualnya",fmt(cc.k2i),"1 normal + 1 individual / 2 individual, kurang 1")+
-    tile("n2i1","","2 normal + 1 individual",fmt(cc.n2i1),"3 titik, SBR cuma dari 2 titik normal")+
+    tile("n2i1","","2 normal + 1 individual",fmt(cc.n2i1),"individualnya udah ada nilai")+
+    tile("n2i1k","warn","2 normal + 1 individual belum dinilai",fmt(cc.n2i1k),"individualnya belum ada nilai di SIPENTA")+
     tile("i3","","3+ titik, individual semua",fmt(cc.i3),"jumlah cukup, tapi gak ada nilai buat SBR")+
     tile("satuI","","1 titik individual",fmt(cc.satuI),"cuma individual; kalau bukan zona khusus (bandara/makam) tetap butuh 3")+
     tile("kosong","bad","Belum ada titik",fmt(KOS.length),"zona kosong, akun diperkirain dari pembagian area")+
@@ -1845,10 +1846,10 @@ function render(){
   renderSipNote();
 }
 function zoneCats(){
-  const tt=z=>z.ss.filter(s=>s.ok||s.kind==="indkos");
+  const tt=z=>z.ss.filter(s=>s.kind!=="td");
   const ni=z=>tt(z).filter(s=>s.isInd).length;
   return { bersampel:()=>true, k2l:z=>tt(z).length===2 && ni(z)===0 && z.sbrState!=="gagal", k2g:z=>tt(z).length===2 && ni(z)===0 && z.sbrState==="gagal",
-    k2i:z=>tt(z).length===2 && ni(z)>=1, n2i1:z=>tt(z).length===3 && ni(z)===1, i3:z=>tt(z).length>=3 && ni(z)===tt(z).length,
+    k2i:z=>tt(z).length===2 && ni(z)>=1, n2i1:z=>tt(z).length===3 && tt(z).filter(s=>!s.isInd&&s.ok).length===2 && tt(z).filter(s=>s.isInd&&s.ok).length===1, n2i1k:z=>tt(z).length===3 && tt(z).filter(s=>!s.isInd&&s.ok).length===2 && tt(z).filter(s=>s.isInd&&!s.ok).length===1, i3:z=>tt(z).length>=3 && ni(z)===tt(z).length,
     satuN:z=>{ const a=tt(z); return a.length===1 && !a[0].isInd; }, satuI:z=>{ const a=tt(z); return a.length===1 && a[0].isInd; } };
 }
 function kosongZones(R){
@@ -2067,7 +2068,7 @@ function zoneGeoKec(id,p){ if(!S.gKecs.size) return ""; if(ZGK.has(id)) return Z
       for(const poly of polys) for(const ring of poly){ for(let i=0,j=ring.length-1;i<ring.length;j=i++){ const xi=ring[i][0], yi=ring[i][1], xj=ring[j][0], yj=ring[j][1]; if(((yi>y)!==(yj>y)) && (x<(xj-xi)*(y-yi)/(yj-yi)+xi)) inside=!inside; } }
       if(inside){ k=f.properties.kec; break; } } }
   ZGK.set(id,k); return k; }
-function mapCat(z){ const tt=z.ss.filter(s=>s.ok||s.kind==="indkos").length;
+function mapCat(z){ const tt=z.ss.filter(s=>s.kind!=="td").length;
   if(tt>=3) return z.sbrState==="gagal"?"gagal":"lolos";
   if(tt===2) return z.sbrState==="gagal"?"gk":"lk";
   return "na"; }

@@ -1135,18 +1135,18 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <ol class="steps">
         <li><b>Tanah kosong:</b> harga gelondongan langsung dibagi luas tanah. <span class="ref">KAK A.3.a</span></li>
         <li><b>Ada bangunan:</b> <code>NPBB = luas bangunan × biaya bangunan/m²</code> (kolom biaya bangunan dari aplikasi). <span class="ref">A.2.1</span></li>
-        <li><b>Umur efektif:</b> belum renovasi <code>TP − TB</code>; pernah renovasi <code>((TP − TB) + 2(TP − TR)) / 3</code>, dibulatkan. TP = tahun penilaian. <span class="ref">A.2.3</span></li>
+        <li><b>Umur efektif:</b> <code>(TP − TR) + ⌈(TR − TB) / 3⌉</code> (dibulatkan ke atas, sama kayak SIPENTA). Kalau belum renovasi (TR = TB) jadinya <code>TP − TB</code>. TP = tahun penilaian. Tahun yang aneh (0, 8, dst) tetap dihitung kayak SIPENTA, umur di atas 50 pakai baris 50, dan titiknya ditandai. <span class="ref">A.2.3</span></li>
         <li><b>% penyusutan</b> dari tabel KAK sesuai jenis bangunan (rumah / ruko), biaya per m² (rumah batas 2 jt, ruko batas 3 jt), umur efektif, dan kondisi fisik (BS, B, S, J, JS). Umur di atas 50 tahun pakai baris 50. <span class="ref">A.2.4, Tabel XI–XII</span></li>
         <li><code>Nilai bangunan = NPBB − (% penyusutan × NPBB)</code>, lalu <code>harga tanah = harga gelondongan − nilai bangunan</code>. <span class="ref">A.2.5, A.3.b</span></li>
         <li><code>Nilai tanah/m² = harga tanah ÷ luas tanah</code>. <span class="ref">A.6</span></li>
         <li><code>Nilai zona</code> = rata-rata nilai tanah/m² di zona · <code>SB = √(Σ(NT − NZ)² / (n − 1))</code> · <code>SBR = SB ÷ NZ × 100%</code>. <span class="ref">B.2, B.3</span></li>
       </ol>
-      <p class="note">Toko/pasar/ruko pakai tabel ruko, jenis bangunan lain pakai tabel rumah. Kalau kondisi fisik kosong dianggap Baik, kalau tahun bangun kosong penyusutannya 0, dan dua-duanya ditandai sebagai data gak lengkap.</p>
+      <p class="note">Toko/pasar/ruko pakai tabel ruko, jenis bangunan lain pakai tabel rumah. Kalau kondisi fisik kosong dianggap Baik dan ditandai. Penawaran dipotong 10%, transaksi dan individual nggak. Hak: HM 0%, HGB/HP/HGU +5%, belum terdaftar +10%. Waktu +10% per tahun × hari ke 31/12/2026 ÷ 365. Dicek ke Excel olah SIPENTA 29/11: 7.146 penawaran dan 18 transaksi nilainya sama persis. Individual yang harganya masih 0 ditandai "individual belum dinilai" (nilainya diolah di ArcGIS dan baru muncul di Excel olah).</p>
     </div>
     <div class="pcard">
       <details class="opt" id="optAdj">
-        <summary>Penyesuaian jenis data, status hak, dan waktu (opsional, default 0%)</summary>
-        <p class="note" style="margin-top:10px">KAK bilang persentasenya hasil analisis lapangan tiap wilayah, bukan angka baku (hal. 53). Selama masih 0%, nilai tanah dihitung langsung dari harga. Persen yang sama di satu zona cuma sedikit ngubah SBR.</p>
+        <summary>Penyesuaian jenis data, status hak, dan waktu (default sama kayak SIPENTA)</summary>
+        <p class="note" style="margin-top:10px">Default-nya udah disamain sama hitungan SIPENTA: penawaran 10%, HGB/HP/HGU 5%, belum terdaftar 10%, waktu 10% per tahun. Kalau diubah, nilainya gak bakal sama lagi sama Excel olah.</p>
         <div class="prow" style="margin-top:10px">
           <div class="field"><label for="p_pen">Pengurangan data penawaran (%)</label><input type="number" id="p_pen" step="0.5" min="0"><small>contoh KAK: 21</small></div>
           <div class="field"><label for="p_hgb">HGB → HM (+%)</label><input type="number" id="p_hgb" step="0.5"></div>
@@ -1252,7 +1252,7 @@ async function collect(fileList){
 /* ---------- column detection ---------- */
 const PICK = {
   sv:[/^penilai/i,/surveyor/i,/petugas/i],
-  tgl:[/^tanggal pe/i,/^tgl.?survei/i,/^tanggal su/i,/^tanggal/i],
+  tgl:[/^tanggal (transaksi|penawaran)/i,/^tanggal pe/i,/^tgl.?survei/i,/^tanggal su/i,/^tanggal/i],
   st:[/^status$/i,/^status(?! ?kep)/i,/^persetujuan$/i],
   no:[/^no\.? ?sampel/i,/^nomor sampel/i,/^no.?smp/i,/sampel/i],
   kec:[/^kecamatan/i,/^kec/i],
@@ -1379,12 +1379,12 @@ Object.assign(PICK, {
 });
 
 /* ---------- state ---------- */
-const DEF_P = {thr:20, maxInd:1, minMode:"kak", tgl:"2026-12-31", status:"__all", pen:0, hgb:0, hp:0, tma:0, waktu:0};
+const DEF_P = {thr:20, maxInd:1, minMode:"kak", tgl:"2026-12-31", status:"__all", pen:10, hgb:5, hp:5, tma:10, waktu:10};
 const S = { zone:null, zoneCount: SEED?SEED.zones:0, zoneName: SEED?"Zona_Layer":null, areas: ZAREA||{},
   sample:null, sampleName:null, sampleNote:"", map:{}, zIds:[], xy:[], P:{...DEF_P}, open:new Set(),
   tab:"zona", fN:"all", fStatus:"all", fKec:"", fQ:"", mJenis:"all", gSv:"", gSvs:new Set(), gKecs:new Set(), tgt:{}, sim:{} };
 let KEC_ITEMS=[], SV_ITEMS=[];
-const LS_P="znt-sbr-params-v4", LS_UI="znt-sbr-ui-v1";
+const LS_P="znt-sbr-params-v5", LS_UI="znt-sbr-ui-v1";
 function saveP(){ try{ localStorage.setItem(LS_P, JSON.stringify(S.P)); }catch(e){} }
 function loadP(){ try{ const j=JSON.parse(localStorage.getItem(LS_P)||"null"); if(j) S.P={...DEF_P, ...j}; }catch(e){} try{ const u=JSON.parse(localStorage.getItem(LS_UI)||"null"); if(u&&u.tab) S.tab=u.tab; }catch(e){} }
 function saveUI(){ try{ localStorage.setItem(LS_UI, JSON.stringify({tab:S.tab})); }catch(e){} }
@@ -1443,7 +1443,7 @@ function valueSample(r, i){
   const jenis=String(g("jenis")??""), isTr=/transaksi/i.test(jenis);
   const tglIso=toISO(g("tgl"));
   const TP=Number(P.tgl.slice(0,4));
-  let TB=money(g("thnb")), TR=money(g("thnr")); TB = TB>1900?TB:NaN; TR = TR>1900?TR:NaN; if(!isFinite(TB) && isFinite(TR)) TB=TR;
+  const TB=money(g("thnb"))||0, TR=money(g("thnr"))||0;
   const kondRaw=String(g("kond")??"").toLowerCase().trim();
   const jb=String(g("jbang")??"");
   const hak=String(g("hak")??"").toUpperCase().trim();
@@ -1455,27 +1455,30 @@ function valueSample(r, i){
   if(LB>0){
     NPBB = LB*B;
     if(!(B>0)) flags.push("biaya bangunan kosong");
-    if(isFinite(TB)){ umur = (isFinite(TR) && TR>TB) ? ((TP-TB)+2*(TP-TR))/3 : (TP-TB); umur=Math.max(0, Math.round(umur)); }
-    else flags.push("tahun bangun kosong");
+    // sama kayak SIPENTA: umur = (TP - renovasi) + pembulatan ke atas((renovasi - pembuatan)/3), tahun dipakai apa adanya
+    umur = (TP-TR) + Math.ceil((TR-TB)/3);
+    if(!(TB>1900) || !(TR>1900) || TR<TB || TR>TP) flags.push(`tahun bangun/renovasi gak wajar (${TB||0}/${TR||0}), SIPENTA tetap ngitung umur ${umur} th`);
+    umur = Math.max(0, Math.min(50, umur));
     kode = (KOND.find(([k,re])=>re.test(kondRaw))||[""])[0];
     if(!kode){ kode="B"; flags.push("kondisi kosong, dianggap Baik"); }
     const ruko=/ruko|toko|pasar/i.test(jb);
     const hi = B > (ruko?3e6:2e6);
     tabel = (ruko?"ruko":"rumah")+(hi?" >":" ≤")+(ruko?"3 jt":"2 jt");
     const t = DEP[(ruko?"ruko":"rumah")+(hi?"_hi":"_lo")];
-    depPct = isFinite(umur) ? t[Math.min(50,umur)]["BS B S J JS".split(" ").indexOf(kode)] : 0;
+    depPct = t[umur]["BS B S J JS".split(" ").indexOf(kode)];
     NB = NPBB*(1-depPct/100);
   }
   const HT = H1 - NB;
   if(LB>0 && HT<=0) flags.push("nilai bangunan ≥ harga");
-  const fHak = (hak==="HM"||hak==="SHM"||/HAK MILIK/.test(hak)) ? 0 : /HGB|GUNA BANGUNAN/.test(hak) ? P.hgb : /^HP\b|HAK PAKAI/.test(hak) ? P.hp : P.tma;
+  const fHak = (hak==="HM"||hak==="SHM"||/HAK MILIK/.test(hak)) ? 0 : /HGB|GUNA BANGUNAN|HGU|GUNA USAHA/.test(hak) ? P.hgb : /^HP\b|HAK PAKAI/.test(hak) ? P.hp : P.tma;
   const hari = Math.max(0, daysBetween(tglIso, P.tgl));
   const NT = HT + HT*fHak/100 + HT*(hari/365)*P.waktu/100;
   const nt = NT/LT;
   return { i, idn: m.idf? String(r[m.idf]??"").trim() : "", no: m.no? r[m.no] : i+1, sv: m.sv? String(r[m.sv]??"").trim() : "", kec: String(g("kec")??"").replace(/^Kecamatan\s*/i,""), kel: String(g("kel")??"").replace(/^Kelurahan\s*/i,""),
     st: m.st? String(r[m.st]||"(kosong)") : "(semua)", jenis: jenis||"-", hak: hak||"-", jb, H, LT, LB, B, umur, depPct, kode, tabel, NPBB, NB, HT, nt, tgl: tglIso,
     fJ: 1 - (isPen?P.pen:0)/100, isInd, kAdj: fHak/100 + (hari/365)*P.waktu/100,
-    ok: isFinite(nt) && nt>0, flags, z: S.zIds[i] };
+    kind: (isInd && !(H>0)) ? "indkos" : null,
+    ok: isFinite(nt) && nt>0 && !(isInd && !(H>0)), flags: (isInd && !(H>0)) ? flags.filter(f=>f!=="harga kosong") : flags, z: S.zIds[i] };
 }
 /* data olah SIPENTA: nilai tanah/m2 udah dihitung SIPENTA, dipakai langsung */
 function valueSipenta(r, i){

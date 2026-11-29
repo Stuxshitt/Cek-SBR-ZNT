@@ -280,6 +280,8 @@ details.opt>summary{cursor:pointer;font-weight:600}
 .leaflet-control-layers-expanded{padding:6px 10px}
 .leaflet-control-layers label{display:flex;gap:6px;align-items:center;margin:2px 0}
 #map{height:min(72vh,720px);min-height:420px;width:100%;background:var(--soft)}
+.urut-tt{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:0 4px;font:600 11px var(--f-mono);box-shadow:none}.urut-tt:before{display:none}
+td.urut,th.urut{color:var(--muted);font-family:var(--f-mono);text-align:right}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:.82rem;color:var(--muted)}
 .legend .sw{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;border:1px solid var(--line)}
 .legend .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
@@ -1087,7 +1089,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
         <span><i class="sw" style="background:rgba(61,133,198,.55);border:2px solid #1A4DB3"></i>belum ada titik</span>
         <span><i class="dot" style="background:var(--bad)"></i>titik bikin SBR lewat</span>
         <span><i class="dot" style="background:var(--warn)"></i>data gak lengkap</span>
-        <span><i class="dot" style="background:var(--ink)"></i>titik normal</span>
+        <span><i class="dot" style="background:var(--ink)"></i>titik biasa (penawaran/transaksi)</span>
+        <span><i class="dot" style="background:#8E24AA"></i>individual, udah ada nilai</span>
+        <span><i class="dot" style="background:var(--zero)"></i>individual, belum ada nilai</span>
         <span><i class="sw" style="background:rgba(230,0,126,.08);border:2px solid #E6007E"></i>persil (zoom dekat)</span>
       </div>
       <div class="spacer"></div>
@@ -1102,6 +1106,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <label class="rng" for="opZ">Opasitas zona <input type="range" id="opZ" min="0" max="100" step="5" value="100"><span id="opZv" class="mono">100%</span></label>
       <label class="rng" for="opB">Opasitas peta <input type="range" id="opB" min="0" max="100" step="5" value="100"><span id="opBv" class="mono">100%</span></label>
       <label class="chk"><input type="checkbox" id="mPts" checked> Titik sampel</label>
+      <label class="chk" title="Muncul kalau peta di-zoom dekat"><input type="checkbox" id="mUrut"> No. urut di titik</label>
       <label class="chk"><input type="checkbox" id="mEmpty" checked> Zona tanpa titik</label>
       <button class="btn" id="mFail">Zoom ke zona gagal</button>
       <button class="btn" id="mAll">Lihat semua</button>
@@ -1788,11 +1793,11 @@ function renderSearch(){
   const hits=findSamples(mode,q);
   if(!hits.length){ box.innerHTML=`<div class="qhint">Gak ada sampel dengan ${mode==="idf"?"no. identifikasi":"no. sampel"} ${esc(q)}.</div>`; return; }
   const rows=hits.slice(0,30).map(s=>{ const z = s.z!=null ? last.zById.get(String(s.z)) : null; const used=stMatch(s.st);
-    return `<tr><td class="mono"><b>${esc(s.no)}</b></td><td class="mono">${esc(s.idn||"-")}</td><td>${esc(s.sv)}</td><td class="mono">${dmy(s.tgl)}</td><td>${esc(s.st)}${used?"":'<div class="why w" style="min-width:0">gak kepakai (filter status)</div>'}</td><td class="mono"><b>${s.z!=null?esc(s.z):"di luar zona"}</b></td><td class="n">${s.ok?rp(s.nt):"-"}</td><td class="n">${z?pct(z.sbr):"-"}</td><td class="n">${isFinite(s.dev)&&used?sdev(s.dev):"-"}</td><td>${(used&&s.why&&s.why.length)?s.why.map(w=>`<div class="why${s.prob!=="sbr"?" w":""}" style="min-width:200px">${esc(w)}</div>`).join(""):'<span class="muted">-</span>'}</td>
+    return `<tr><td class="urut">${ur(s)}</td><td class="mono"><b>${esc(s.no)}</b></td><td class="mono">${esc(s.idn||"-")}</td><td>${esc(s.sv)}</td><td class="mono">${dmy(s.tgl)}</td><td>${esc(s.st)}${used?"":'<div class="why w" style="min-width:0">gak kepakai (filter status)</div>'}</td><td class="mono"><b>${s.z!=null?esc(s.z):"di luar zona"}</b></td><td class="n">${s.ok?rp(s.nt):"-"}</td><td class="n">${z?pct(z.sbr):"-"}</td><td class="n">${isFinite(s.dev)&&used?sdev(s.dev):"-"}</td><td>${(used&&s.why&&s.why.length)?s.why.map(w=>`<div class="why${s.prob!=="sbr"?" w":""}" style="min-width:200px">${esc(w)}</div>`).join(""):'<span class="muted">-</span>'}</td>
       <td style="white-space:nowrap">${z?`<button class="mbtn" data-qopen="${s.i}" style="margin:0 6px 0 0">Buka di tabel</button><button class="mbtn" data-qmap="${esc(z.id)}" style="margin:0">Peta</button>`:""}</td></tr>`; }).join("");
   const diffNo = hits.filter(s=>s.idn && isFinite(lastSeg(s.idn)) && lastSeg(s.idn)!==Number(String(s.no).replace(/\D/g,""))).length;
   box.innerHTML=`<div class="qhint" style="margin-bottom:6px">${hits.length} sampel ketemu${hits.length>30?", nampilin 30 pertama":""}${diffNo?` · ${diffNo} di antaranya no. sampel beda sama digit akhir no. identifikasi`:""}</div>
-  <div class="tablebox"><table><thead><tr><th>No. sampel</th><th>No. identifikasi</th><th>Surveyor</th><th>Tgl</th><th>Status</th><th>NOZN</th><th class="n">Nilai tanah /m²</th><th class="n">SBR zona</th><th class="n">Deviasi</th><th>Masalah</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  <div class="tablebox"><table><thead><tr><th class="urut">Urut</th><th>No. sampel</th><th>No. identifikasi</th><th>Surveyor</th><th>Tgl</th><th>Status</th><th>NOZN</th><th class="n">Nilai tanah /m²</th><th class="n">SBR zona</th><th class="n">Deviasi</th><th>Masalah</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 function openSample(i){
   const s=last.all.find(x=>x.i===i); if(!s||s.z==null) return; const id=String(s.z);
@@ -1802,10 +1807,13 @@ function openSample(i){
 
 /* ---------- render ---------- */
 let last=null;
+let URUT=new Map();
+const ur = s => URUT.has(s.i) ? URUT.get(s.i) : "-";
 const nBucket = n => n>=4 ? "4" : String(n);
 function render(){
   renderSlots();
-  const R=compute(); last=R; const P=S.P;
+  const R=compute(); last=R;
+  URUT=new Map(R.samples.filter(ptOk).slice().sort((a,b)=>(parseFloat(String(a.no).replace(/[^\d.]/g,""))||0)-(parseFloat(String(b.no).replace(/[^\d.]/g,""))||0)).map((s,k)=>[s.i,k+1])); const P=S.P;
   const all=R.all||[], nOk=all.filter(s=>isOk(s.st)).length;
   const gs=$("gStatus"); gs.innerHTML=`<option value="__all">Semua status (${fmt(all.length)})</option><option value="__ok">Disetujui saja (${fmt(nOk)})</option><option value="__notok">Belum / tidak disetujui (${fmt(all.length-nOk)})</option>`+(R.statuses.length>1?`<optgroup label="Per status">${R.statuses.map(s=>`<option value="${esc(s)}">${esc(s)} (${fmt(R.stCount[s]||0)})</option>`).join("")}</optgroup>`:"");
   gs.value=P.status; if(gs.value!==P.status){ P.status="__all"; gs.value="__all"; }
@@ -1896,8 +1904,8 @@ function renderZones(rows){
     if(open){
       const zid=esc(z.id);
       det=`<tr class="det"><td colspan="9"><div class="zcard"><div class="zc-head"><div class="zc-in"><div class="zc-title"><span class="eyebrow">Rincian zona</span><b>${zid}</b><span class="sub">${esc(z.kec)} · ${esc(z.kel)}</span><span class="kpi">SBR ${z.n>1?pct(z.sbr):"-"}</span><span class="kpi">${z.n} / ${z.req} titik</span><span class="kpi">${rp(z.mean)}/m²</span></div><div class="zc-act"><button class="mbtn" data-map="${zid}">Lihat di peta</button><button class="zclose" data-zclose="${zid}" aria-label="Tutup rincian zona ${zid}">Tutup ✕</button></div></div></div>
-      <div class="zc-body">${anaHtml(z)}<div class="sec sec-pts"><div class="sec-h"><h3>Semua titik di zona ini</h3><span class="muted" style="font-size:.78rem">${z.ss.length} titik · merah = bikin SBR lewat</span></div><div class="inner"><table><thead><tr><th>No.</th><th>No. ID</th><th>Surveyor</th><th>Tgl</th><th>Jenis data</th><th>Hak</th><th class="n">Harga</th><th class="n">LT</th><th class="n">LB</th><th>Penyusutan</th><th class="n">Nilai bangunan</th><th class="n">Nilai tanah /m²</th><th class="n">Deviasi</th><th class="n">SBR tanpa titik ini</th><th>Masalah</th><th>Peta</th></tr></thead><tbody>${
-        z.ss.slice().sort((a,b)=>(b.ok-a.ok)||Math.abs(b.dev||0)-Math.abs(a.dev||0)).map(s=>`<tr class="${s.prob==="sbr"?"prob":""}${S.hl===s.i?" hl":""}"><td class="mono">${esc(s.no)}</td>${idCell(s)}<td>${esc(s.sv)}</td><td class="mono">${dmy(s.tgl)}</td><td>${esc(s.jenis)}</td><td>${esc(s.hak)}</td><td class="n">${rp(s.H)}</td><td class="n">${isFinite(s.LT)?fmt(s.LT):"-"}</td><td class="n">${s.LB?fmt(s.LB):"-"}</td><td class="mono" style="font-size:.76rem;white-space:nowrap">${s.LB?`${isFinite(s.umur)?s.umur+" th":"? th"} · ${s.kode||"-"} · ${esc(s.tabel)} → ${isFinite(s.depPct)?s.depPct+"%":"#N/A"}`:"tanah kosong"}</td><td class="n">${s.LB?rp(s.NB):"-"}</td><td class="n"><b>${s.ok?rp(s.nt):"-"}</b></td><td class="n dev${Math.abs(s.dev||0)>P.thr?" hi":""}">${isFinite(s.dev)?sdev(s.dev):"-"}</td><td class="n">${isFinite(s.sbrWo)?pct(s.sbrWo):"-"}</td><td>${s.why.map(w=>`<div class="why${s.prob==="data"?" w":""}">${esc(w)}</div>`).join("")||'<span class="muted">-</span>'}</td><td><button type="button" class="btn zpbtn" data-gopt="${s.i}"${S.xy[s.i]?"":" disabled title=\"Koordinat titik gak kebaca\""}>📍 Lihat</button></td></tr>`).join("")
+      <div class="zc-body">${anaHtml(z)}<div class="sec sec-pts"><div class="sec-h"><h3>Semua titik di zona ini</h3><span class="muted" style="font-size:.78rem">${z.ss.length} titik · merah = bikin SBR lewat</span></div><div class="inner"><table><thead><tr><th class="urut" title="Nomor urut sesuai filter yang aktif">Urut</th><th>No.</th><th>No. ID</th><th>Surveyor</th><th>Tgl</th><th>Jenis data</th><th>Hak</th><th class="n">Harga</th><th class="n">LT</th><th class="n">LB</th><th>Penyusutan</th><th class="n">Nilai bangunan</th><th class="n">Nilai tanah /m²</th><th class="n">Deviasi</th><th class="n">SBR tanpa titik ini</th><th>Masalah</th><th>Peta</th></tr></thead><tbody>${
+        z.ss.slice().sort((a,b)=>(b.ok-a.ok)||Math.abs(b.dev||0)-Math.abs(a.dev||0)).map(s=>`<tr class="${s.prob==="sbr"?"prob":""}${S.hl===s.i?" hl":""}"><td class="urut">${ur(s)}</td><td class="mono">${esc(s.no)}</td>${idCell(s)}<td>${esc(s.sv)}</td><td class="mono">${dmy(s.tgl)}</td><td>${esc(s.jenis)}</td><td>${esc(s.hak)}</td><td class="n">${rp(s.H)}</td><td class="n">${isFinite(s.LT)?fmt(s.LT):"-"}</td><td class="n">${s.LB?fmt(s.LB):"-"}</td><td class="mono" style="font-size:.76rem;white-space:nowrap">${s.LB?`${isFinite(s.umur)?s.umur+" th":"? th"} · ${s.kode||"-"} · ${esc(s.tabel)} → ${isFinite(s.depPct)?s.depPct+"%":"#N/A"}`:"tanah kosong"}</td><td class="n">${s.LB?rp(s.NB):"-"}</td><td class="n"><b>${s.ok?rp(s.nt):"-"}</b></td><td class="n dev${Math.abs(s.dev||0)>P.thr?" hi":""}">${isFinite(s.dev)?sdev(s.dev):"-"}</td><td class="n">${isFinite(s.sbrWo)?pct(s.sbrWo):"-"}</td><td>${s.why.map(w=>`<div class="why${s.prob==="data"?" w":""}">${esc(w)}</div>`).join("")||'<span class="muted">-</span>'}</td><td><button type="button" class="btn zpbtn" data-gopt="${s.i}"${S.xy[s.i]?"":" disabled title=\"Koordinat titik gak kebaca\""}>📍 Lihat</button></td></tr>`).join("")
       }</tbody></table></div></div></div><div class="zc-foot"><button class="zclose" data-zclose="${zid}">▲ Tutup zona ${zid}</button></div></div></td></tr>`;
     }
     return `<tr class="z s-${z.sbrState}${open?" open":""}" data-z="${esc(z.id)}"><td class="zn"><span class="car">›</span> ${esc(z.id)}</td><td>${esc(z.kec)}<div class="muted" style="font-size:.8rem">${esc(z.kel)}</div></td><td class="n">${isFinite(z.area)?(z.area/1e4).toLocaleString("id-ID",{maximumFractionDigits:1})+" Ha":"-"}</td><td class="n">${z.n} / ${z.req}${z.bad?`<div class="muted" style="font-size:.75rem">+${z.bad} gak kepakai</div>`:""}</td><td class="n"><b>${rp(z.mean)}</b></td><td class="n">${z.n>1?`${rp(mn)} – ${rp(mx)}`:"-"}</td><td>${sbrCell(z)}</td><td><div class="stk">${pills}</div></td><td>${tags||'<span class="muted">-</span>'}</td></tr>${det}`;
@@ -1908,9 +1916,9 @@ function renderProbs(R){
   const svs=[...new Set(R.probs.map(p=>p.s.sv).filter(Boolean))].sort();
   $("mJenis").value=S.mJenis;
   const rows=R.probs.filter(p=>(S.mJenis==="all"||p.s.prob===S.mJenis) && ptOk(p.s));
-  const head=`<thead><tr><th>No.</th><th>No. ID</th><th>Surveyor</th><th>Tgl</th><th>NOZN</th><th>Kecamatan · Kelurahan</th><th class="n">Nilai tanah /m²</th><th class="n">Nilai zona /m²</th><th class="n">Deviasi</th><th class="n">SBR zona</th><th class="n">SBR tanpa titik ini</th><th class="n">Harga jual sekarang</th><th class="n">Rentang harga jual (SBR ≤ batas)</th><th>Masalah</th></tr></thead>`;
-  const body=rows.map(({s,z})=>`<tr><td class="mono">${esc(s.no)}</td>${idCell(s)}<td>${esc(s.sv)}</td><td class="mono">${dmy(s.tgl)}</td><td class="mono"><b>${z?esc(z.id):"-"}</b></td><td>${esc(s.kec)}<div class="muted" style="font-size:.8rem">${esc(s.kel)}</div></td><td class="n">${s.ok?rp(s.nt):"-"}</td><td class="n">${z?rp(z.mean):"-"}</td><td class="n dev${Math.abs(s.dev||0)>S.P.thr?" hi":""}">${isFinite(s.dev)?sdev(s.dev):"-"}</td><td class="n">${z?pct(z.sbr):"-"}</td><td class="n">${isFinite(s.sbrWo)?pct(s.sbrWo):"-"}</td><td class="n">${rp(s.H)}</td><td class="n">${(()=>{ if(!z||!s.ok||z.good.length<2) return "-"; const r=rangeFor(z,s,S.P.thr); return !r?"-":r.imp?"gak bisa":`${rp(r.Hlo)} – ${rp(r.Hhi)}`; })()}</td><td>${s.why.map(w=>`<div class="why${s.prob!=="sbr"?" w":""}">${esc(w)}</div>`).join("")}${(z&&s.ok)?diagnose(z,s).map(v=>`<div class="diag" style="min-width:0">${esc(v)}</div>`).join(""):""}</td></tr>`).join("");
-  $("pt").innerHTML = head+`<tbody>${body||`<tr><td colspan="14" class="muted">Gak ada sampel bermasalah${S.mJenis!=="all"||filtOn()?" buat filter ini":""}.</td></tr>`}</tbody>`;
+  const head=`<thead><tr><th class="urut" title="Nomor urut sesuai filter yang aktif">Urut</th><th>No.</th><th>No. ID</th><th>Surveyor</th><th>Tgl</th><th>NOZN</th><th>Kecamatan · Kelurahan</th><th class="n">Nilai tanah /m²</th><th class="n">Nilai zona /m²</th><th class="n">Deviasi</th><th class="n">SBR zona</th><th class="n">SBR tanpa titik ini</th><th class="n">Harga jual sekarang</th><th class="n">Rentang harga jual (SBR ≤ batas)</th><th>Masalah</th><th></th></tr></thead>`;
+  const body=rows.map(({s,z})=>`<tr><td class="urut">${ur(s)}</td><td class="mono">${esc(s.no)}</td>${idCell(s)}<td>${esc(s.sv)}</td><td class="mono">${dmy(s.tgl)}</td><td class="mono"><b>${z?esc(z.id):"-"}</b></td><td>${esc(s.kec)}<div class="muted" style="font-size:.8rem">${esc(s.kel)}</div></td><td class="n">${s.ok?rp(s.nt):"-"}</td><td class="n">${z?rp(z.mean):"-"}</td><td class="n dev${Math.abs(s.dev||0)>S.P.thr?" hi":""}">${isFinite(s.dev)?sdev(s.dev):"-"}</td><td class="n">${z?pct(z.sbr):"-"}</td><td class="n">${isFinite(s.sbrWo)?pct(s.sbrWo):"-"}</td><td class="n">${rp(s.H)}</td><td class="n">${(()=>{ if(!z||!s.ok||z.good.length<2) return "-"; const r=rangeFor(z,s,S.P.thr); return !r?"-":r.imp?"gak bisa":`${rp(r.Hlo)} – ${rp(r.Hhi)}`; })()}</td><td>${s.why.map(w=>`<div class="why${s.prob!=="sbr"?" w":""}">${esc(w)}</div>`).join("")}${(z&&s.ok)?diagnose(z,s).map(v=>`<div class="diag" style="min-width:0">${esc(v)}</div>`).join(""):""}</td><td style="white-space:nowrap">${S.xy[s.i]?`<button class="mbtn" data-gopt="${s.i}" style="margin:0 6px 0 0">Lihat di peta</button>`:""}${s.z!=null?`<button class="mbtn" data-qopen="${s.i}" style="margin:0">Lihat di tabel</button>`:""}</td></tr>`).join("");
+  $("pt").innerHTML = head+`<tbody>${body||`<tr><td colspan="16" class="muted">Gak ada sampel bermasalah${S.mJenis!=="all"||filtOn()?" buat filter ini":""}.</td></tr>`}</tbody>`;
 }
 function renderSlots(){
   const z=S.zone;
@@ -2070,7 +2078,7 @@ function zoneHtml(z,id){
 function zonePopup(id, latlng){ L.popup().setLatLng(latlng).setContent(zoneHtml(last&&last.zById.get(id), id)).openOn(MAP); }
 function pointHtml(s){
   const z = s.z!=null && last ? last.zById.get(String(s.z)) : null;
-  return `<b class="h">Sampel ${esc(s.no)}</b>${idShort(s)?` <span class="muted mono">· ID ${idShort(s)}</span>`:""}<div class="muted">${esc(s.sv)} · ${s.tgl?s.tgl.split("-").reverse().join("/"):"-"}</div>
+  return `${URUT.has(s.i)?`<span class="muted mono">Urut ${URUT.get(s.i)} · </span>`:""}<b class="h">Sampel ${esc(s.no)}</b>${idShort(s)?` <span class="muted mono">· ID ${idShort(s)}</span>`:""}<div class="muted">${esc(s.sv)} · ${s.tgl?s.tgl.split("-").reverse().join("/"):"-"}</div>
   <div class="pp"><span>Zona</span><span>${s.z!=null?esc(s.z):"di luar zona"}</span><span>Harga</span><span>${rp(s.H)}</span><span>LT / LB</span><span>${isFinite(s.LT)?fmt(s.LT):"-"} / ${s.LB?fmt(s.LB):"-"} m²</span><span>Nilai tanah</span><span>${s.ok?rp(s.nt)+"/m²":"-"}</span>${z?`<span>Nilai zona</span><span>${rp(z.mean)}/m²</span>`:""}<span>Deviasi</span><span>${isFinite(s.dev)?sdev(s.dev):"-"}</span></div>
   ${s.why&&s.why.length?`<div style="margin-top:6px">${s.why.map(w=>`<div class="why${s.prob!=="sbr"?" w":""}" style="min-width:0">${esc(w)}</div>`).join("")}</div>`:""}
   ${z?`<button class="mbtn" data-goto="${esc(z.id)}">Buka di tabel zona</button>`:""}`;
@@ -2123,12 +2131,14 @@ function renderMap(R){
     p.setStyle(zStyle(p._bs)); applyCase(id,p);
   }
   PL.clearLayers(); PMK.clear();
+  if(!MAP._urHook){ MAP._urHook=1; MAP.on("zoomend",()=>{ if($("mUrut").checked && last) renderMap(last); }); }
+  const urOn = $("mUrut").checked && MAP.getZoom()>=15;
   if($("mPts").checked){
     const pts=[...R.samples].sort((a,b)=>(a.prob?1:0)-(b.prob?1:0));
     for(const s of pts){ if(!ptOk(s)) continue; const q=S.xy[s.i]; if(!q) continue;
-      const fc = (s.prob==="sbr"||s.prob==="div")?C.bad : s.prob==="indkos"?C.zero : s.prob?C.warn : C.ink;
+      const fc = s.isInd ? (s.ok ? "#8E24AA" : C.zero) : (s.prob==="sbr"||s.prob==="div")?C.bad : s.prob?C.warn : C.ink;
       const m=L.circleMarker(llConv()(q[0],q[1]),{radius: s.prob?5.5:3.5, color:C.surf, weight:1.2, fillColor:fc, fillOpacity:1});
-      PMK.set(s.i,m); m.bindPopup(()=>pointHtml(s)); m.on("click",e=>{ if(MEAS.on){ L.DomEvent.stopPropagation(e); m.closePopup(); measAdd(e.latlng); } }); PL.addLayer(m); }
+      PMK.set(s.i,m); if(urOn && URUT.has(s.i)) m.bindTooltip(String(URUT.get(s.i)),{permanent:true,direction:"right",offset:[5,0],className:"urut-tt"}); m.bindPopup(()=>pointHtml(s)); m.on("click",e=>{ if(MEAS.on){ L.DomEvent.stopPropagation(e); m.closePopup(); measAdd(e.latlng); } }); PL.addLayer(m); }
   }
   setTimeout(()=>{ MAP.invalidateSize(); if(!mapFitted && ZL.getLayers().length){ const withS=R.zones.filter(svOk).map(z=>zPolys.get(String(z.id))).filter(Boolean); const fg=L.featureGroup(withS.length?withS:ZL.getLayers()); MAP.fitBounds(fg.getBounds().pad(0.15)); mapFitted=true; } },0);
 }
@@ -2321,7 +2331,8 @@ $("zt").addEventListener("click",e=>{ const c=e.target.closest("[data-zclose]");
   const tr=[...document.querySelectorAll("#zt tr.z")].find(x=>x.dataset.z===id); if(tr && tr.getBoundingClientRect().top<0) tr.scrollIntoView({block:"center"}); }, true);
 $("zt").addEventListener("click",e=>{ const tr=e.target.closest("tr.z"); if(!tr) return; const id=tr.dataset.z; if(S.open.has(id)) S.open.delete(id); else S.open.add(id); render(); });
 $("zt").addEventListener("click",e=>{ const b=e.target.closest("[data-map]"); if(b){ e.stopPropagation(); goMap(b.dataset.map); } }, true);
-$("mPts").onchange=()=>render(); $("mEmpty").onchange=()=>render();
+$("mPts").onchange=()=>render(); $("mUrut").onchange=()=>render();
+$("pt").addEventListener("click",e=>{ const g=e.target.closest("[data-gopt]"); if(g){ goPoint(+g.dataset.gopt); return; } const o=e.target.closest("[data-qopen]"); if(o) openSample(+o.dataset.qopen); }); $("mEmpty").onchange=()=>render();
 $("opZ").addEventListener("input", applyZoneOpacity);
 $("psOn").addEventListener("change", ()=>{ if(!MAP||!PS.layer) return; if($("psOn").checked) PS.layer.addTo(MAP); else { MAP.removeLayer(PS.layer); if(PS.sel){ MAP.removeLayer(PS.sel); PS.sel=null; } } psHint(); });
 $("opP").addEventListener("input", ()=>{ $("opPv").textContent=$("opP").value+"%"; if(PS.layer) PS.layer.setOpacity(+$("opP").value/100); });

@@ -286,6 +286,10 @@ th.urut{text-align:center}td.urut{text-align:center}
 .bn{display:inline-block;padding:2px 7px;border-radius:5px;background:#FFD54F;color:#3E2A00;font:700 .8rem var(--f-mono);border:1px solid #C79A00}
 .mpflag{background:#FFEB3B;color:#3E2A00;border:1.5px solid #3E2A00;border-radius:4px;padding:0 4px;font:700 10px var(--f-mono);white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.35)}
 .mpb{display:inline-block;margin-left:4px;padding:0 4px;border-radius:3px;background:#FFEB3B;color:#3E2A00;font:700 .68rem var(--f-mono);vertical-align:middle}
+.profbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 14px;padding:10px 12px;border:1px solid var(--line);border-left:4px solid #1565C0;border-radius:8px;background:var(--surface)}
+.profbar select,.profbar input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.profbar input{min-width:180px}.profbar .btn.danger{background:#B4362B;color:#fff;border-color:#B4362B}
+.profmeta{flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.8rem;color:var(--ink)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:.82rem;color:var(--muted)}
 .legend .sw{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;border:1px solid var(--line)}
 .legend .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
@@ -1062,6 +1066,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   </nav>
 
   <section class="panel" id="p_zona" role="tabpanel">
+    <div class="profbar" id="profBar"></div>
     <div class="summary" id="summary"></div>
     <div class="toolbar">
       <div class="field"><span class="flabel">Jumlah titik di zona</span><div class="chips" id="nChips"></div></div>
@@ -1071,6 +1076,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <div class="spacer"></div>
       <span class="copied" id="copied1" aria-live="polite"></span>
       <button class="btn" id="copyZones">Copy tabel zona</button>
+      <button class="btn" id="dlZones" title="Download zona yang lagi tampil (ikut kartu, filter, dan harga simulasi) jadi Excel">Download Excel</button>
     </div>
     <div class="tablebox"><table id="zt"></table></div>
     <p class="note">Klik baris zona buat lihat semua titiknya. Kolom "Titik bermasalah" nunjukin no. sampel yang bikin SBR lewat batas (merah) atau datanya gak lengkap (oranye), plus berapa persen dia nyimpang dari nilai zona.</p>
@@ -1755,6 +1761,7 @@ function fmtThousands(el){
   try{ el.setSelectionRange(pos,pos); }catch(_){}
 }
 function updateSim(zid, active){
+  setTimeout(profSync,0);
   const z=last&&last.zById.get(zid); if(!z) return; const R=simCalc(z);
   const sm=$("simsum_"+zid); if(sm) sm.innerHTML=simSummary(z,R);
   const setIn=(i,f,v)=>{ const el=document.querySelector(`[data-sim="${i}"][data-f="${f}"]`); if(el && el!==active){ el.value=v; el.dataset.prev=v; } return el; };
@@ -1814,6 +1821,7 @@ let last=null;
 const nBucket = n => n>=4 ? "4" : String(n);
 function render(){
   renderSlots();
+  if(S.sample && PROF.applied!==S.sample) profApply(); else profSync();
   const R=compute(); last=R; const P=S.P;
   const all=R.all||[], nOk=all.filter(s=>isOk(s.st)).length;
   const gs=$("gStatus"); gs.innerHTML=`<option value="__all">Semua status (${fmt(all.length)})</option><option value="__ok">Disetujui saja (${fmt(nOk)})</option><option value="__notok">Belum / tidak disetujui (${fmt(all.length-nOk)})</option>`+(R.statuses.length>1?`<optgroup label="Per status">${R.statuses.map(s=>`<option value="${esc(s)}">${esc(s)} (${fmt(R.stCount[s]||0)})</option>`).join("")}</optgroup>`:"");
@@ -1863,7 +1871,9 @@ function render(){
   const q=S.fQ.trim().toLowerCase();
   const rows=Z.filter(z=>(S.fN==="all"||nBucket(z.n)===S.fN) && (S.fStatus==="all" || CAT[S.fStatus] ? (S.fStatus==="all" || CAT[S.fStatus](z)) : (S.fStatus==="kurang"? z.kurang>0 : S.fStatus==="indiv"? z.indOver : z.sbrState===S.fStatus)) && (!S.fKec||z.kec===S.fKec) && (!q || String(z.id).includes(q) || z.svs.some(s=>s.toLowerCase().includes(q))));
   const KQ=KOS.filter(k=>!q || String(k.id).includes(q) || k.akun.toLowerCase().includes(q));
+  XROWS=rows; XKOS= S.fStatus==="kosong" ? KQ : null;
   if(S.fStatus==="kosong") renderKosong(KQ); else renderZones(rows);
+  profRender();
   if(S.fStatus==="all" && S.fN==="all" && !S.fKec && S.sample && KQ.length){ const tb=$("zt").querySelector("tbody");
     if(tb){ if(!rows.length) tb.innerHTML=""; tb.insertAdjacentHTML("beforeend", KQ.map(k=>`<tr class="z s-na"><td class="zn" data-l="NOZN">${esc(k.id)}</td><td colspan="7" class="muted" data-l="">Belum ada titik · akun: ${esc(k.akun)}</td><td data-l=""><button class="mbtn" data-map="${esc(k.id)}">Lihat di peta</button></td></tr>`).join("")); } }
   renderProbs(R);
@@ -2449,6 +2459,7 @@ $("qClear").addEventListener("click",()=>{ $("qVal").value=""; S.hl=null; render
 $("qRes").addEventListener("click",e=>{ const o=e.target.closest("[data-qopen]"); if(o){ openSample(+o.dataset.qopen); return; } const m=e.target.closest("[data-qmap]"); if(m) goMap(m.dataset.qmap); });
 document.getElementById("map").addEventListener("click",e=>{ const b=e.target.closest("[data-goto]"); if(b){ const id=b.dataset.goto; S.tab="zona"; S.fQ=id; $("fQ").value=id; S.fStatus="all"; S.fN="all"; S.open.add(id); saveUI(); render(); } });
 $("copyZones").onclick=()=>copyText(zonesTsv(),"Tabel zona","copied1");
+$("dlZones").onclick=()=>dlZones().catch(e=>{ const c=$("copied1"); if(c) c.textContent="Gagal bikin Excel: "+e.message; });
 $("copyProb").onclick=()=>copyText(probsTsv(),"Daftar sampel","copied2");
 
 // file upload terakhir disimpan di browser HP ini (IndexedDB), biar pas aplikasi ketutup/pindah aplikasi gak perlu upload ulang
@@ -2462,6 +2473,73 @@ async function restoreSaved(){
   if(got){ joinZones(); const m=$("msg"); m.className="info"; m.innerHTML=`Data terakhir dibuka lagi dari HP ini (upload ${esc(fmtSaved(when))}). Kalau ada tarikan baru, upload aja, otomatis keganti. <button type="button" class="btn" id="forget" style="margin-left:6px">Hapus data tersimpan</button>`; m.hidden=false;
     $("forget").onclick=async()=>{ await idbDel("zoneLayer"); await idbDel("sampleLayer"); location.reload(); }; }
   return got;
+}
+/* ---------- profil simulasi (disimpen di browser ini, pake No. sampel biar kebawa ke tarikan baru) ---------- */
+const PROF={list:[], active:null, applied:null, last:"", del:false};
+const noOf = i => { const m=S.map, r=S.sample&&S.sample.recs[i]; return String(m&&m.no&&r? r[m.no] : i+1).trim(); };
+function noIndex(){ const o=new Map(); if(S.sample) S.sample.recs.forEach((r,i)=>o.set(noOf(i),i)); return o; }
+const profAct = () => PROF.list.find(p=>p.id===PROF.active)||null;
+const fdt = t => { const d=new Date(t); const p=n=>String(n).padStart(2,"0"); return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+async function profLoad(){ const v=await idbGet("simProfiles"); if(v&&Array.isArray(v.list)){ PROF.list=v.list; PROF.active=v.active||null; } }
+function profSave(){ idbPut("simProfiles",{list:PROF.list, active:PROF.active}); }
+function simToNo(){ const o={}; for(const [i,sm] of Object.entries(S.sim)) o[noOf(+i)]=sm; return o; }
+function profApply(){ const p=profAct(); S.sim={}; if(p&&S.sample){ const ix=noIndex(); for(const [no,sm] of Object.entries(p.sim||{})){ const i=ix.get(no); if(i!=null) S.sim[i]={...sm}; } }
+  PROF.applied=S.sample; PROF.last=JSON.stringify(simToNo()); }
+function profSync(){ const p=profAct(); if(!p||!S.sample) return; const cur=simToNo(), js=JSON.stringify(cur); if(js===PROF.last) return;
+  const ix=noIndex(), keep=Object.fromEntries(Object.entries(p.sim||{}).filter(([n])=>!ix.has(n)));
+  p.sim={...keep,...cur}; p.updated=Date.now(); PROF.last=js; profSave(); profRender(); }
+function profNew(){ const n=PROF.list.length+1, t=Date.now(); let nm="Simulasi "+n; while(PROF.list.some(p=>p.name===nm)) nm+="'";
+  const cur=PROF.active? {} : simToNo();
+  const p={id:"p"+t, name:nm, created:t, updated:t, data:S.sampleName||"", sim:cur}; PROF.list.unshift(p); PROF.active=p.id; profApply(); profSave(); render(); }
+function profRender(){ const el=$("profBar"); if(!el) return; const p=profAct(); const ix=S.sample?noIndex():new Map();
+  const opts=`<option value="">Tanpa profil (gak disimpen)</option>`+PROF.list.map(q=>`<option value="${esc(q.id)}"${q.id===PROF.active?" selected":""}>${esc(q.name)}</option>`).join("");
+  let meta="";
+  if(p){ const all=Object.keys(p.sim||{}), here=all.filter(n=>ix.has(n)).length;
+    meta=`<span>Dibuat <b>${fdt(p.created)}</b></span><span>Terakhir diubah <b>${fdt(p.updated)}</b></span><span><b>${fmt(all.length)}</b> titik disimulasi${all.length!==here?` (${fmt(here)} ada di data ini)`:""}</span>${p.data?`<span class="muted">data awal: ${esc(p.data)}</span>`:""}`; }
+  else meta=`<span class="muted">${Object.keys(S.sim).length?"Simulasi sekarang belum kesimpen, ilang kalau halaman di-refresh. Klik Tambah profil buat nyimpen.":"Bikin profil dulu biar simulasi harga kesimpen dan masih ada pas halaman di-refresh."}</span>`;
+  el.innerHTML=`<span class="eyebrow">Profil simulasi</span><select id="profSel">${opts}</select>
+    ${p?`<input type="text" id="profName" value="${esc(p.name)}" aria-label="Nama profil" title="Ketik buat ganti nama">`:""}
+    <button class="btn" id="profAdd">+ Tambah profil</button>${p?`<button class="btn ${PROF.del?"danger":""}" id="profDel">${PROF.del?"Yakin hapus?":"Hapus"}</button>`:""}
+    <div class="profmeta">${meta}</div>`;
+  $("profSel").onchange=e=>{ PROF.active=e.target.value||null; PROF.del=false; profApply(); profSave(); render(); };
+  $("profAdd").onclick=profNew;
+  if(p){ $("profName").onchange=e=>{ const v=e.target.value.trim(); if(v){ p.name=v; p.updated=Date.now(); profSave(); profRender(); } };
+    $("profDel").onclick=()=>{ if(!PROF.del){ PROF.del=true; profRender(); setTimeout(()=>{ if(PROF.del){ PROF.del=false; profRender(); } },4000); return; }
+      PROF.list=PROF.list.filter(q=>q.id!==p.id); PROF.active=null; PROF.del=false; S.sim={}; PROF.last=""; profSave(); render(); }; }
+}
+/* ---------- download excel tabel zona (ikut filter + kartu yang aktif, harga simulasi ikut) ---------- */
+let XROWS=[], XKOS=null;
+async function saveXlsx(filename, wb){
+  const buf=XLSX.write(wb,{bookType:"xlsx",type:"array"}), blob=new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  if(window.claude && claude.use){ try{ const d=await claude.use("downloads"); if(d){ await d.save({filename, data:blob}); return "ok"; } }catch(e){ if(e&&e.code==="declined") return "batal"; } }
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=filename; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },2000); return "ok";
+}
+const catLabel = () => { const o=$("fStatus"); const t=o&&o.options[o.selectedIndex]; return t? t.text : "Semua"; };
+async function dlZones(){
+  const R=last; if(!R||!S.sample) return; const p=profAct();
+  const r0=v=>isFinite(v)?Math.round(v):"", r1=v=>isFinite(v)?Math.round(v*10)/10:"";
+  const ZH=["NOZN","Kecamatan","Kelurahan","Akun SIPENTA","Multipart (bagian)","Luas (Ha)","Jumlah titik","Minimal titik","Titik bernilai (SBR)","Kategori","Nilai zona asli (Rp/m2)","SBR asli (%)","Status asli","Ada simulasi","Nilai zona simulasi (Rp/m2)","SBR simulasi (%)","Status simulasi","Titik bermasalah"];
+  const TH=["NOZN","No. urut di zona","No. sampel","No. ID","Surveyor","Jenis data","Status SIPENTA","Tanggal","LT asli (m2)","LT simulasi","LB asli (m2)","LB simulasi","Harga asli (Rp)","Harga simulasi (Rp)","Selisih harga (Rp)","Selisih (%)","Nilai tanah asli (Rp/m2)","Nilai tanah simulasi (Rp/m2)","Dikeluarkan di simulasi","Individual","Masalah"];
+  const zr=[ZH], tr=[TH];
+  if(XKOS){ for(const k of XKOS) zr.push([k.id,"","",k.akun,mpParts(k.id)||"",isFinite(k.area)?r1(k.area/1e4):"",0,"","","belum ada titik","","","","","","","",""]); }
+  for(const z of XROWS){ const sc=simCalc(z), any=sc.rows.some(r=>r.sim), thr=S.P.thr;
+    const st1= !any? "" : sc.n<2? "belum bisa dihitung" : sc.sbr<=thr? "lolos" : "gagal";
+    zr.push([isFinite(+z.id)?+z.id:z.id,z.kec,z.kel,(zakOf(z.id)||[]).join(", "),mpParts(z.id)||"",isFinite(z.area)?r1(z.area/1e4):"",z.n,z.req,z.good.length,MCAT[mapCat(z)].l,r0(z.mean),r1(z.sbr),{gagal:"gagal",lolos:"lolos",na:"belum bisa"}[z.sbrState]||"",any?"ya":"",any?r0(sc.mean):"",any?r1(sc.sbr):"",st1,z.probs.map(s=>s.no).join(", ")]);
+    const rows=sc.rows.slice().sort((a,b)=>(b.s.ok-a.s.ok)||Math.abs(b.s.dev||0)-Math.abs(a.s.dev||0));
+    rows.forEach((r,k)=>{ const s=r.s, dH=r.sim&&isFinite(r.H1)&&isFinite(s.H)? r.H1-s.H : "";
+      tr.push([isFinite(+z.id)?+z.id:z.id,k+1,isFinite(+s.no)?+s.no:s.no,idShort(s)||s.idn,s.sv,s.jenis,s.st,s.tgl?dmy(s.tgl):"",r0(s.LT),r.simLT?r0(r.LT):"",r0(s.LB),r.simLB?r0(r.LB1):"",r0(s.H),r.sim?r0(r.H1):"",dH===""?"":r0(dH),dH===""||!s.H?"":r1(dH/s.H*100),s.ok?r0(s.nt):"",r.sim&&r.ok1?r0(r.nt1):"",r.ex?"ya":"",s.isInd?(s.ok&&s.kind!=="indkos"?"ya, udah dinilai":"ya, belum dinilai"):"",(s.why||[]).join("; ")]); }); }
+  const wb=XLSX.utils.book_new();
+  const ws1=XLSX.utils.aoa_to_sheet(zr), ws2=XLSX.utils.aoa_to_sheet(tr);
+  ws1["!cols"]=ZH.map((h,i)=>({wch:i===9||i===17?34:i===3?28:Math.max(10,Math.min(22,h.length+2))})); ws2["!cols"]=TH.map((h,i)=>({wch:i===20?40:i===4?24:Math.max(10,Math.min(22,h.length+2))}));
+  ws1["!autofilter"]={ref:ws1["!ref"]}; ws2["!autofilter"]={ref:ws2["!ref"]};
+  const fd=[S.gKecs.size?"Kecamatan: "+[...S.gKecs].map(k=>(KEC_ITEMS.find(i=>i.v===k)||{label:k}).label).join(", "):"", S.gSvs.size?"Surveyor: "+[...S.gSvs].join(", "):""].filter(Boolean).join(" · ")||"semua";
+  const info=[["Cek SBR Zona, hasil download"],[],["Diunduh",fdt(Date.now())],["Kartu / status",catLabel()],["Filter",fd],["Jumlah titik di zona",S.fN==="all"?"semua":S.fN==="4"?"> 3":S.fN],["Cari",S.fQ||"-"],["Filter status sampel",{"__all":"Semua status","__ok":"Disetujui saja","__notok":"Belum / tidak disetujui"}[S.P.status]||S.P.status],["Data sampel",S.sampleName||""],["Layer zona",S.zoneName||"ZonaLayer_2611_v2"],["Profil simulasi",p?`${p.name} (dibuat ${fdt(p.created)}, diubah ${fdt(p.updated)})`:(Object.keys(S.sim).length?"tanpa profil (simulasi belum disimpen)":"-")],["Jumlah zona",XKOS?XKOS.length:XROWS.length],["Jumlah titik",tr.length-1],[],["Kolom simulasi cuma keisi buat titik yang diubah di simulasi. Nilai tanah dihitung pakai rumus SIPENTA."]];
+  const ws3=XLSX.utils.aoa_to_sheet(info); ws3["!cols"]=[{wch:24},{wch:90}];
+  XLSX.utils.book_append_sheet(wb,ws1,"Zona"); if(!XKOS) XLSX.utils.book_append_sheet(wb,ws2,"Titik"); XLSX.utils.book_append_sheet(wb,ws3,"Info");
+  const safe=s=>String(s).replace(/[^\w\- ]+/g," ").replace(/\s+/g,"_").replace(/^_|_$/g,"").slice(0,50);
+  const d=new Date(), ds=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}_${String(d.getHours()).padStart(2,"0")}${String(d.getMinutes()).padStart(2,"0")}`;
+  const fn=`CekSBR_${safe(catLabel())}${S.gSvs.size===1?"_"+safe([...S.gSvs][0]):""}${p?"_"+safe(p.name):""}_${ds}.xlsx`;
+  const res=await saveXlsx(fn,wb); const c=$("copied1"); if(c){ c.textContent= res==="ok"? `Excel ${fmt(XKOS?XKOS.length:XROWS.length)} zona diunduh` : "Download dibatalin"; setTimeout(()=>{ c.textContent=""; },3000); }
 }
 /* ---------- mode HP: kasih label kolom ke tiap sel, buat tampilan kartu ---------- */
 function labelTables(){
@@ -2478,6 +2556,7 @@ function labelTables(){
 (async()=>{
   loadP(); bindParams();
   // buka lagi data upload terakhir yang tersimpan di HP ini (kalau ada), selain itu mulai kosong
+  try{ await profLoad(); }catch(e){}
   try{ await restoreSaved(); }catch(e){}
   render();
 })();

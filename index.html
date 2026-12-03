@@ -302,6 +302,8 @@ th.urut{text-align:center}td.urut{text-align:center}
 .simcell .sbr b{color:#BF360C}
 #ptLeg{position:absolute;left:10px;bottom:30px;z-index:800;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.78rem;max-width:260px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 #ptLeg b{display:block;margin-bottom:4px}#ptLeg div{display:flex;align-items:center;gap:6px;margin:2px 0}#ptLeg i{width:11px;height:11px;border-radius:50%;border:1.5px solid #333;flex:none}
+#zLeg{position:absolute;right:10px;top:120px;z-index:800;max-height:calc(100% - 140px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.78rem;max-width:260px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+#zLeg b{display:block;margin-bottom:4px}#zLeg .zctl{display:grid;gap:4px;margin:0 0 6px;padding-bottom:6px;border-bottom:1px solid var(--line)}#zLeg .zctl label{display:flex;justify-content:space-between;align-items:center;gap:6px}#zLeg .zctl select{font:inherit;font-size:.76rem;max-width:150px;padding:2px 4px}#zLeg div{display:flex;align-items:center;gap:6px;margin:2px 0}#zLeg .zl{cursor:pointer;border-radius:4px;padding:1px 3px}#zLeg .zl:hover,#zLeg .zl.on{background:var(--line)}#zLeg .zl.off{opacity:.45}#zLeg i{width:16px;height:12px;border:1px solid #333;flex:none}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:.82rem;color:var(--muted)}
 .legend .sw{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;border:1px solid var(--line)}
 .legend .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
@@ -1130,8 +1132,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <label class="rng" for="opB">Opasitas peta <input type="range" id="opB" min="0" max="100" step="5" value="100"><span id="opBv" class="mono">100%</span></label>
       <label class="chk"><input type="checkbox" id="mPts" checked> Titik sampel</label>
       <label class="chk"><input type="checkbox" id="mEmpty" checked> Zona tanpa titik</label>
+      <label class="chk">Warna zona <select id="mZMode"><option value="status">Status SBR</option><option value="nilai">Nilai zona (murah → mahal)</option></select></label>
       <label class="chk"><input type="checkbox" id="mMP" checked> Tandai multipart</label>
-      <label class="chk" title="Muncul mulai zoom 14"><input type="checkbox" id="mLblZ" checked> Label nilai zona</label>
+      <label class="chk" title="Muncul mulai zoom 15"><input type="checkbox" id="mLblZ" checked> Label nilai zona</label>
       <label class="chk" title="Muncul kalau di-zoom dekat (level 16+)"><input type="checkbox" id="mLblT" checked> Label titik</label>
       <label class="chk" title="Pilih kolom dari Excel sampel. Warna titik ikut kolom yang dipilih.">Isi label &amp; warna titik <select id="mPtF" style="max-width:240px"></select></label>
       <button class="btn" id="mFail">Zoom ke zona gagal</button>
@@ -1140,7 +1143,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <label class="chk"><input type="checkbox" id="gpsFollow"> Ikutin posisi</label></span>
       <button class="btn measbtn" id="measBtn" type="button"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3 17 17 3l4 4L7 21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2" stroke="currentColor" stroke-width="2"/></svg> Ukur</button>
     </div>
-    <div class="mapwrap"><div id="map" role="application" aria-label="Peta zona dan titik sampel"></div><div id="gpsInfo" class="gpsinfo" hidden aria-live="polite"></div><div id="ptLeg" hidden></div><div id="measBox" class="measbox" hidden aria-live="polite"><div class="mhead"><span class="mseg"><button type="button" id="measJ" class="on">Jarak</button><button type="button" id="measL">Luas</button></span><button type="button" class="mx" id="measX" aria-label="Tutup ukur">×</button></div><div id="measOut" class="mout"></div><div class="mbtns"><button type="button" class="btn" id="measU">Undo</button><button type="button" class="btn" id="measC">Hapus</button></div></div><div id="psHint" class="pshint" hidden></div><div id="osmNote" class="osmnote" hidden>Peta dasar gak bisa dimuat di sini. Cek koneksi internet, peta jalan dan citra satelit butuh sinyal. Zona dan titik tetap jalan tanpa peta dasar.</div></div>
+    <div class="mapwrap"><div id="map" role="application" aria-label="Peta zona dan titik sampel"></div><div id="gpsInfo" class="gpsinfo" hidden aria-live="polite"></div><div id="ptLeg" hidden></div><div id="zLeg" hidden></div><div id="measBox" class="measbox" hidden aria-live="polite"><div class="mhead"><span class="mseg"><button type="button" id="measJ" class="on">Jarak</button><button type="button" id="measL">Luas</button></span><button type="button" class="mx" id="measX" aria-label="Tutup ukur">×</button></div><div id="measOut" class="mout"></div><div class="mbtns"><button type="button" class="btn" id="measU">Undo</button><button type="button" class="btn" id="measC">Hapus</button></div></div><div id="psHint" class="pshint" hidden></div><div id="osmNote" class="osmnote" hidden>Peta dasar gak bisa dimuat di sini. Cek koneksi internet, peta jalan dan citra satelit butuh sinyal. Zona dan titik tetap jalan tanpa peta dasar.</div></div>
     <p class="note">Klik zona atau titik buat lihat detailnya. Peta dasar bisa pilih peta jalan atau citra satelit (dua-duanya dari Esri) di pojok kanan atas peta, butuh internet. Kalau layer zona belum diupload, batas zona pakai versi bawaan yang udah disederhanain (toleransi 1 m).</p>
   </section>
 
@@ -2058,7 +2061,7 @@ function simCellZ(z){ const R=SIMZ.get(String(z.id)); if(!R) return ""; const P=
   const fill=R.n<2?"fill-na":R.sbr<=P.thr?"fill-ok":"fill-bad";
   return `<div class="simcell"><div class="sbr"><b>${R.n<2?"-":pct(R.sbr)}</b><span class="track"><i class="${fill}" style="width:${w}%"></i><span class="thr" style="left:${tpos}%"></span></span></div><div class="muted" style="font-size:.76rem">nilai ${rp(R.mean)}/m²</div></div>`; }
 function drawLabels(){ if(!MAP || !MAP._loaded) return; if(!LBL) LBL=L.layerGroup().addTo(MAP); LBL.clearLayers(); const zm=MAP.getZoom(), vb=MAP.getBounds().pad(0.1), R=last; if(!R) return;
-  if($("mLblZ").checked && zm>=14){ for(const [id,p] of zPolys){ if(!p._bs||!p._bs.cs) continue; const z=R.zById.get(id); if(!z) continue; const sr=SIMZ.get(id);
+  if($("mLblZ").checked && zm>=15){ for(const [id,p] of zPolys){ if(!p._bs||!p._bs.cs) continue; const z=R.zById.get(id); if(!z) continue; const sr=SIMZ.get(id);
       if(!sr && !isFinite(z.mean)) continue; if(!vb.intersects(p.getBounds())) continue;
       let c=ZCEN.get(id); if(!c){ c=p.getCenter(); ZCEN.set(id,c); }
       const html= sr ? `<div class="zlbl sim">${isFinite(z.mean)?rp(z.mean)+" → ":""}${rp(sr.mean)}</div>` : `<div class="zlbl">${rp(z.mean)}</div>`;
@@ -2180,6 +2183,7 @@ function catPill(z){ const k=z.n>=2 && z.kurang>0 ? (z.sbrState==="gagal"?"gk":"
        : k==="gagal"?'<span class="pill bad">SBR gagal</span>':k==="lolos"?'<span class="pill ok">SBR lolos</span>':'<span class="pill">1 titik</span>'; }
 function renderMap(R){
   if(!ensureMap()) return;
+  zclCompute(R);
   buildZones();
   const C={bad:cssv("--bad"), ok:cssv("--ok"), zero:cssv("--zero"), line:cssv("--muted"), ink:cssv("--ink"), warn:cssv("--warn"), surf:cssv("--surface")};
   const showEmpty=$("mEmpty").checked;
@@ -2190,17 +2194,19 @@ function renderMap(R){
     else if(!z) p._bs = showEmpty && kecPass(zoneGeoKec(id,p)) && (!S.gSvs.size || !zakOf(id) || zakPass(id)) ?{color:MCAT.kosong.s, weight:zw, opacity:1, fillColor:MCAT.kosong.f, fillOpacity:MCAT.kosong.o, cs:1}:{opacity:0, fillOpacity:0, cs:0};
     else { const k=mapCat(z), m=MCAT[k];
       const col = k==="gagal"?C.bad : k==="lolos"?C.ok : m.f;
-      p._bs = {color:m.s, weight: m.d? zw+1 : zw, opacity:1, fillColor:col, fillOpacity:m.o, dashArray:m.d||null, cs:1}; }
-    if(z && SIMZ.has(id)) p._bs={...p._bs, color:"#FF6D00", weight:(+$("zW").value)+1.5, dashArray:"8 4"};
+      p._bs = ZMODE==="nilai" ? zNilaiStyle(z,zw) : {color:m.s, weight: m.d? zw+1 : zw, opacity:1, fillColor:col, fillOpacity:m.o, dashArray:m.d||null, cs:1}; }
+    if(z && SIMZ.has(id)) p._bs={...p._bs, color: ZMODE==="nilai" && p._bs.color==="#B71C1C" ? "#B71C1C" : "#FF6D00", weight:(+$("zW").value)+1.8, dashArray:"8 4"};
+    if(ZMODE==="nilai" && !z && p._bs.cs) p._bs={...p._bs, color:"#777", fillColor:"#BDBDBD", fillOpacity:.5};
     p.setStyle(zStyle(p._bs)); applyCase(id,p);
   }
   if(!MPL) MPL=L.layerGroup().addTo(MAP); MPL.clearLayers();
-  if($("mMP").checked) for(const [id,cs] of MPC){ const p=zPolys.get(id); if(!p||!p._bs||!p._bs.cs) continue;
+  if(!MAP._mpHook){ MAP._mpHook=1; let lz=MAP.getZoom(); MAP.on("zoomend",()=>{ const z=MAP.getZoom(); if((z>=13)!==(lz>=13) && last) renderMap(last); lz=z; }); }
+  if($("mMP").checked && MAP._loaded && MAP.getZoom()>=13) for(const [id,cs] of MPC){ const p=zPolys.get(id); if(!p||!p._bs||!p._bs.cs) continue;
     cs.forEach((c,k)=>{ const m=L.marker(c,{icon:L.divIcon({className:"",html:`<div class="mpflag">⚑ ${esc(id)} · ${k+1}/${cs.length}</div>`,iconSize:null,iconAnchor:[0,8]}),keyboard:false});
       m.on("click",e=>{ L.DomEvent.stopPropagation(e); selZone(id); zonePopup(id,c); }); MPL.addLayer(m); }); }
   drawSel();
   if(!MAP._lblHook){ MAP._lblHook=1; MAP.on("moveend",()=>drawLabels()); }
-  ptfOptions(); ptfBuild(R); ptfLegend();
+  ptfOptions(); ptfBuild(R); ptfLegend(); zLegend(R); $("mZMode").value=ZMODE;
   PL.clearLayers(); PMK.clear();
   if($("mPts").checked){
     const pts=[...R.samples].sort((a,b)=>(a.prob?1:0)-(b.prob?1:0));
@@ -2243,6 +2249,65 @@ function ptfLegend(){ const el=$("ptLeg"); if(!el) return; if(!PTF.field||!PTF.k
   if(PTF.kind==="num"){ const c=PTF.cls, f=x=>ptFmt(x); const rows=[`≤ ${f(c[0])}`,`${f(c[0])} – ${f(c[1])}`,`${f(c[1])} – ${f(c[2])}`,`${f(c[2])} – ${f(c[3])}`,`> ${f(c[3])}`];
     el.innerHTML=t+rows.map((r,i)=>`<div><i style="background:${PTF.cols[i]}"></i>${r}</div>`).join("")+`<div><i style="background:#fff"></i>kosong</div>`; return; }
   el.innerHTML=t+[...PTF.map.entries()].map(([v,o])=>`<div><i style="background:${o.c}"></i>${esc(ptFmt(v))} <span class="muted">(${fmt(o.n)})</span></div>`).join("")+(PTF.other?`<div><i style="background:#9E9E9E"></i>lainnya <span class="muted">(${fmt(PTF.other)})</span></div>`:"")+`<div><i style="background:#fff"></i>kosong</div>`; }
+/* ---------- warna zona per kelas nilai zona ---------- */
+const ZPAL={
+  ylor:{l:"Kuning muda → ungu tua", s:["#FFFFCC","#FED976","#FD8D3C","#E31A1C","#800026","#4A0060"]},
+  gnrd:{l:"Hijau muda → merah tua", s:["#D9F0D3","#A6DBA0","#FFFFBF","#FDAE61","#D7191C","#7F0000"]},
+  rdylgn:{l:"Hijau → kuning → merah", s:["#1A9850","#91CF60","#FEE08B","#FC8D59","#D73027"]},
+  bured:{l:"Biru → merah", s:["#2166AC","#92C5DE","#F7F7F7","#F4A582","#B2182B"]},
+  viridis:{l:"Viridis (aman buta warna)", s:["#FDE725","#5EC962","#21918C","#3B528B","#440154"]},
+  blues:{l:"Biru muda → biru tua", s:["#EFF3FF","#9ECAE1","#4292C6","#08519C","#08306B"]},
+  greens:{l:"Hijau muda → hijau tua", s:["#EDF8E9","#A1D99B","#41AB5D","#006D2C","#00441B"]}
+};
+const ZMETH={manual:"Rentang bulat (5 · 7,5 · 10 · 15 · 20 · 30 mio)", equal:"Equal interval", jenks:"Natural breaks (Jenks)", quantile:"Quantile"};
+const ZCL={br:[], col:[], hl:null, pal:"ylor", meth:"manual", k:7, key:""};
+let ZMODE="status";
+try{ ZMODE=localStorage.getItem("znt-sbr-zmode")||"status"; const o=JSON.parse(localStorage.getItem("znt-sbr-zcl")||"{}"); if(ZPAL[o.pal]) ZCL.pal=o.pal; if(ZMETH[o.meth]) ZCL.meth=o.meth; if(o.k>=3&&o.k<=9) ZCL.k=o.k; }catch(_){}
+const zclSave = () => { try{ localStorage.setItem("znt-sbr-zcl",JSON.stringify({pal:ZCL.pal,meth:ZCL.meth,k:ZCL.k})); }catch(_){} };
+const zVal = z => { const sr=SIMZ.get(String(z.id)); return sr&&isFinite(sr.mean)? sr.mean : z.mean; };
+const zClass = v => { if(!isFinite(v)) return -1; let i=0; while(i<ZCL.br.length && v>=ZCL.br[i]) i++; return i; };
+function hex2rgb(h){ const n=parseInt(h.slice(1),16); return [n>>16&255,n>>8&255,n&255]; }
+function rampColors(stops,k){ if(k===1) return [stops[stops.length-1]]; const out=[]; for(let i=0;i<k;i++){ const t=i/(k-1)*(stops.length-1), a=Math.floor(t), b=Math.min(stops.length-1,a+1), f=t-a; const A=hex2rgb(stops[a]), B=hex2rgb(stops[b]);
+  out.push("#"+A.map((x,j)=>Math.round(x+(B[j]-x)*f).toString(16).padStart(2,"0")).join("")); } return out; }
+function jenks(data,k){ const d=data.slice().sort((a,b)=>a-b), n=d.length; if(n<=k) return d.slice(1);
+  // data penuh (kayak ArcGIS); baru disampel kalau zonanya > 4.000
+  let x=d; if(n>4000){ x=[]; for(let i=0;i<4000;i++) x.push(d[Math.floor(i*(n-1)/3999)]); }
+  const m=x.length, L=[...Array(m+1)].map(()=>new Array(k+1).fill(0)), V=[...Array(m+1)].map(()=>new Array(k+1).fill(Infinity));
+  for(let j=1;j<=k;j++){ L[1][j]=1; V[1][j]=0; }
+  for(let l=2;l<=m;l++){ let s1=0,s2=0,w=0,v=0;
+    for(let mm=1;mm<=l;mm++){ const i3=l-mm+1, val=x[i3-1]; s2+=val*val; s1+=val; w++; v=s2-s1*s1/w; const i4=i3-1;
+      if(i4!==0) for(let j=2;j<=k;j++){ if(V[l][j]>=v+V[i4][j-1]){ L[l][j]=i3; V[l][j]=v+V[i4][j-1]; } } }
+    L[l][1]=1; V[l][1]=v; }
+  const br=[]; let kk=m; for(let j=k;j>=2;j--){ const id=L[kk][j]-1; br.unshift(x[id]); kk=L[kk][j]-1; } return br; }
+function zclCompute(R){ if(!R) return; const vals=R.zones.map(zVal).filter(isFinite);
+  const key=[ZCL.meth,ZCL.k,ZCL.pal,vals.length,vals.reduce((a,b)=>a+b,0)].join("|"); if(key===ZCL.key) return; ZCL.key=key;
+  let br;
+  if(ZCL.meth==="manual") br=[5e6,7.5e6,10e6,15e6,20e6,30e6];
+  else if(!vals.length) br=[];
+  else if(ZCL.meth==="equal"){ const lo=Math.min(...vals), hi=Math.max(...vals); br=[...Array(ZCL.k-1)].map((_,i)=>lo+(hi-lo)*(i+1)/ZCL.k); }
+  else if(ZCL.meth==="quantile"){ const a=vals.slice().sort((x,y)=>x-y); br=[...Array(ZCL.k-1)].map((_,i)=>a[Math.floor(a.length*(i+1)/ZCL.k)]); }
+  else br=jenks(vals,ZCL.k);
+  br=[...new Set(br)].sort((a,b)=>a-b); ZCL.br=br; ZCL.col=rampColors(ZPAL[ZCL.pal].s, br.length+1);
+  ZCL.min=vals.length?Math.min(...vals):NaN; ZCL.max=vals.length?Math.max(...vals):NaN; if(ZCL.hl!=null && ZCL.hl>br.length) ZCL.hl=null; }
+const mio = v => (v/1e6).toLocaleString("id-ID",{maximumFractionDigits: ZCL.meth==="manual"?1:2});
+const zClsLabel = i => { const b=ZCL.br; if(!b.length) return "semua"; return i===0?`< ${mio(b[0])} mio`: i===b.length?`≥ ${mio(b[b.length-1])} mio`:`${mio(b[i-1])} – ${mio(b[i])} mio`; };
+function zLegend(R){ const el=$("zLeg"); if(!el) return; if(ZMODE!=="nilai"||!R){ el.hidden=true; return; } el.hidden=false;
+  const cnt=new Array(ZCL.col.length).fill(0); let na=0; for(const z of R.zones){ const c=zClass(zVal(z)); if(c<0) na++; else cnt[c]++; }
+  const sel=(id,obj,cur)=>`<select id="${id}">${Object.entries(obj).map(([k,v])=>`<option value="${k}"${k===cur?" selected":""}>${esc(typeof v==="string"?v:v.l)}</option>`).join("")}</select>`;
+  el.innerHTML=`<b>Nilai zona /m²</b>
+    <div class="zctl"><label>Metode ${sel("zMeth",ZMETH,ZCL.meth)}</label>
+    <label>Kelas <select id="zK"${ZCL.meth==="manual"?" disabled title=\"Rentang bulat selalu 7 kelas\"":""}>${[3,4,5,6,7,8,9].map(k=>`<option${k===(ZCL.meth==="manual"?7:ZCL.k)?" selected":""}>${k}</option>`).join("")}</select></label>
+    <label>Warna ${sel("zPal",ZPAL,ZCL.pal)}</label></div>`+
+    ZCL.col.map((c,i)=>`<div class="zl${ZCL.hl===i?" on":""}${ZCL.hl!=null&&ZCL.hl!==i?" off":""}" data-zc="${i}"><i style="background:${c}"></i>${zClsLabel(i)} <span class="muted">(${fmt(cnt[i])})</span></div>`).reverse().join("")+
+    `<div><i style="background:#BDBDBD"></i>belum ada nilai <span class="muted">(${fmt(na)})</span></div><div><i style="background:#fff;border:2.5px solid #B71C1C"></i>garis merah = SBR gagal</div><div class="muted" style="font-size:.72rem;margin-top:3px">Rentang ${isFinite(ZCL.min)?mio(ZCL.min)+" – "+mio(ZCL.max)+" mio":"-"}. Klik kelas buat nyorot. Zona yang ada simulasi pakai nilai simulasinya.</div>`;
+  el.querySelectorAll("[data-zc]").forEach(d=>d.onclick=()=>{ const i=+d.dataset.zc; ZCL.hl= ZCL.hl===i?null:i; render(); });
+  $("zMeth").onchange=e=>{ ZCL.meth=e.target.value; ZCL.hl=null; zclSave(); render(); };
+  $("zK").onchange=e=>{ ZCL.k=+e.target.value; ZCL.hl=null; zclSave(); render(); };
+  $("zPal").onchange=e=>{ ZCL.pal=e.target.value; zclSave(); render(); };
+  L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el); }
+function zNilaiStyle(z,zw){ const v=zVal(z), c=zClass(v), dim= ZCL.hl!=null && c!==ZCL.hl;
+  const gagal = SIMZ.has(String(z.id)) ? (SIMZ.get(String(z.id)).n>=2 && SIMZ.get(String(z.id)).sbr>S.P.thr) : z.sbrState==="gagal";
+  return {color: gagal?"#B71C1C":"#3A3A3A", weight: gagal?zw+1.8:zw, opacity: dim?.35:1, fillColor: c<0?"#BDBDBD":ZCL.col[c], fillOpacity: dim?.08:(c<0?.5:.82), cs:1}; }
 /* ---------- persil: digambar per kotak canvas, data dimuat per kotak 2 km cuma pas zoom dekat ---------- */
 const PS={cache:new Map(), pend:new Map(), layer:null, minZ:17, color:"#E6007E", sel:null, err:0};
 const RE=20037508.342789244;
@@ -2434,7 +2499,7 @@ $("zt").addEventListener("click",e=>{ const c=e.target.closest("[data-zclose]");
 $("zt").addEventListener("click",e=>{ const tr=e.target.closest("tr.z"); if(!tr) return; const id=tr.dataset.z; if(S.open.has(id)) S.open.delete(id); else S.open.add(id); render(); });
 $("zt").addEventListener("click",e=>{ const b=e.target.closest("[data-map]"); if(b){ e.stopPropagation(); goMap(b.dataset.map); } }, true);
 $("mPts").onchange=()=>render();
-$("pt").addEventListener("click",e=>{ const g=e.target.closest("[data-gopt]"); if(g){ goPoint(+g.dataset.gopt); return; } const o=e.target.closest("[data-qopen]"); if(o) openSample(+o.dataset.qopen); }); $("mEmpty").onchange=()=>render(); $("mMP").onchange=()=>render(); $("mPtF").onchange=e=>{ PTF.field=e.target.value; try{ localStorage.setItem("znt-sbr-ptf",PTF.field); }catch(_){} render(); }; $("mLblZ").onchange=()=>drawLabels(); $("mLblT").onchange=()=>drawLabels();
+$("pt").addEventListener("click",e=>{ const g=e.target.closest("[data-gopt]"); if(g){ goPoint(+g.dataset.gopt); return; } const o=e.target.closest("[data-qopen]"); if(o) openSample(+o.dataset.qopen); }); $("mEmpty").onchange=()=>render(); $("mMP").onchange=()=>render(); $("mZMode").onchange=e=>{ ZMODE=e.target.value; ZCL.hl=null; try{ localStorage.setItem("znt-sbr-zmode",ZMODE); }catch(_){} render(); }; $("mPtF").onchange=e=>{ PTF.field=e.target.value; try{ localStorage.setItem("znt-sbr-ptf",PTF.field); }catch(_){} render(); }; $("mLblZ").onchange=()=>drawLabels(); $("mLblT").onchange=()=>drawLabels();
 $("opZ").addEventListener("input", applyZoneOpacity);
 $("psOn").addEventListener("change", ()=>{ if(!MAP||!PS.layer) return; if($("psOn").checked) PS.layer.addTo(MAP); else { MAP.removeLayer(PS.layer); if(PS.sel){ MAP.removeLayer(PS.sel); PS.sel=null; } } psHint(); });
 $("opP").addEventListener("input", ()=>{ $("opPv").textContent=$("opP").value+"%"; if(PS.layer) PS.layer.setOpacity(+$("opP").value/100); });
@@ -2591,13 +2656,13 @@ const catLabel = () => { const o=$("fStatus"); const t=o&&o.options[o.selectedIn
 async function dlZones(){
   const R=last; if(!R||!S.sample) return; const p=profAct();
   const r0=v=>isFinite(v)?Math.round(v):"", r1=v=>isFinite(v)?Math.round(v*10)/10:"";
-  const ZH=["NOZN","Kecamatan","Kelurahan","Akun SIPENTA","Multipart (bagian)","Luas (Ha)","Jumlah titik","Minimal titik","Titik bernilai (SBR)","Kategori","Nilai zona asli (Rp/m2)","SBR asli (%)","Status asli","Ada simulasi","Nilai zona simulasi (Rp/m2)","SBR simulasi (%)","Status simulasi","Titik bermasalah"];
+  const ZH=["NOZN","Kecamatan","Kelurahan","Akun SIPENTA","Multipart (bagian)","Luas (Ha)","Jumlah titik","Minimal titik","Titik bernilai (SBR)","Kategori","Kelas nilai zona","Nilai zona asli (Rp/m2)","SBR asli (%)","Status asli","Ada simulasi","Nilai zona simulasi (Rp/m2)","SBR simulasi (%)","Status simulasi","Titik bermasalah"];
   const TH=["NOZN","No. urut di zona","No. sampel","No. ID","Surveyor","Jenis data","Status SIPENTA","Tanggal","LT asli (m2)","LT simulasi","LB asli (m2)","LB simulasi","Harga asli (Rp)","Harga simulasi (Rp)","Selisih harga (Rp)","Selisih (%)","Nilai tanah asli (Rp/m2)","Nilai tanah simulasi (Rp/m2)","Dikeluarkan di simulasi","Individual","Masalah"];
   const zr=[ZH], tr=[TH];
-  if(XKOS){ for(const k of XKOS) zr.push([k.id,"","",k.akun,mpParts(k.id)||"",isFinite(k.area)?r1(k.area/1e4):"",0,"","","belum ada titik","","","","","","","",""]); }
+  if(XKOS){ for(const k of XKOS) zr.push([k.id,"","",k.akun,mpParts(k.id)||"",isFinite(k.area)?r1(k.area/1e4):"",0,"","","belum ada titik","","","","","","","","",""]); }
   for(const z of XROWS){ const sc=simCalc(z), any=sc.rows.some(r=>r.sim), thr=S.P.thr;
     const st1= !any? "" : sc.n<2? "belum bisa dihitung" : sc.sbr<=thr? "lolos" : "gagal";
-    zr.push([isFinite(+z.id)?+z.id:z.id,z.kec,z.kel,(zakOf(z.id)||[]).join(", "),mpParts(z.id)||"",isFinite(z.area)?r1(z.area/1e4):"",z.n,z.req,z.good.length,MCAT[mapCat(z)].l,r0(z.mean),r1(z.sbr),{gagal:"gagal",lolos:"lolos",na:"belum bisa"}[z.sbrState]||"",any?"ya":"",any?r0(sc.mean):"",any?r1(sc.sbr):"",st1,z.probs.map(s=>s.no).join(", ")]);
+    zr.push([isFinite(+z.id)?+z.id:z.id,z.kec,z.kel,(zakOf(z.id)||[]).join(", "),mpParts(z.id)||"",isFinite(z.area)?r1(z.area/1e4):"",z.n,z.req,z.good.length,MCAT[mapCat(z)].l,zClass(zVal(z))<0?"":zClsLabel(zClass(zVal(z))),r0(z.mean),r1(z.sbr),{gagal:"gagal",lolos:"lolos",na:"belum bisa"}[z.sbrState]||"",any?"ya":"",any?r0(sc.mean):"",any?r1(sc.sbr):"",st1,z.probs.map(s=>s.no).join(", ")]);
     const rows=sc.rows.slice().sort((a,b)=>(b.s.ok-a.s.ok)||Math.abs(b.s.dev||0)-Math.abs(a.s.dev||0));
     rows.forEach((r,k)=>{ const s=r.s, dH=r.sim&&isFinite(r.H1)&&isFinite(s.H)? r.H1-s.H : "";
       tr.push([isFinite(+z.id)?+z.id:z.id,k+1,isFinite(+s.no)?+s.no:s.no,idShort(s)||s.idn,s.sv,s.jenis,s.st,s.tgl?dmy(s.tgl):"",r0(s.LT),r.simLT?r0(r.LT):"",r0(s.LB),r.simLB?r0(r.LB1):"",r0(s.H),r.sim?r0(r.H1):"",dH===""?"":r0(dH),dH===""||!s.H?"":r1(dH/s.H*100),s.ok?r0(s.nt):"",r.sim&&r.ok1?r0(r.nt1):"",r.ex?"ya":"",s.isInd?(s.ok&&s.kind!=="indkos"?"ya, udah dinilai":"ya, belum dinilai"):"",(s.why||[]).join("; ")]); }); }

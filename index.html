@@ -300,6 +300,8 @@ th.urut{text-align:center}td.urut{text-align:center}
 .tlbl b{background:#FFD54F;color:#3E2A00;border-radius:2px;padding:0 3px;margin-right:3px}
 .tlbl.sim{border-color:#FF6D00;color:#BF360C}
 .simcell .sbr b{color:#BF360C}
+#ptLeg{position:absolute;left:10px;bottom:30px;z-index:800;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.78rem;max-width:260px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+#ptLeg b{display:block;margin-bottom:4px}#ptLeg div{display:flex;align-items:center;gap:6px;margin:2px 0}#ptLeg i{width:11px;height:11px;border-radius:50%;border:1.5px solid #333;flex:none}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:.82rem;color:var(--muted)}
 .legend .sw{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;border:1px solid var(--line)}
 .legend .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
@@ -1130,14 +1132,15 @@ svg.leaflet-image-layer.leaflet-interactive path {
       <label class="chk"><input type="checkbox" id="mEmpty" checked> Zona tanpa titik</label>
       <label class="chk"><input type="checkbox" id="mMP" checked> Tandai multipart</label>
       <label class="chk" title="Muncul mulai zoom 14"><input type="checkbox" id="mLblZ" checked> Label nilai zona</label>
-      <label class="chk" title="Muncul kalau di-zoom dekat (level 16+)"><input type="checkbox" id="mLblT" checked> Label titik (no. sampel + nilai tanah)</label>
+      <label class="chk" title="Muncul kalau di-zoom dekat (level 16+)"><input type="checkbox" id="mLblT" checked> Label titik</label>
+      <label class="chk" title="Pilih kolom dari Excel sampel. Warna titik ikut kolom yang dipilih.">Isi label &amp; warna titik <select id="mPtF" style="max-width:240px"></select></label>
       <button class="btn" id="mFail">Zoom ke zona gagal</button>
       <button class="btn" id="mAll">Lihat semua</button>
       <span class="grp"><button class="btn gpsbtn" id="gpsBtn" type="button"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" stroke-width="2"/></svg> Lokasi saya</button>
       <label class="chk"><input type="checkbox" id="gpsFollow"> Ikutin posisi</label></span>
       <button class="btn measbtn" id="measBtn" type="button"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3 17 17 3l4 4L7 21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2" stroke="currentColor" stroke-width="2"/></svg> Ukur</button>
     </div>
-    <div class="mapwrap"><div id="map" role="application" aria-label="Peta zona dan titik sampel"></div><div id="gpsInfo" class="gpsinfo" hidden aria-live="polite"></div><div id="measBox" class="measbox" hidden aria-live="polite"><div class="mhead"><span class="mseg"><button type="button" id="measJ" class="on">Jarak</button><button type="button" id="measL">Luas</button></span><button type="button" class="mx" id="measX" aria-label="Tutup ukur">×</button></div><div id="measOut" class="mout"></div><div class="mbtns"><button type="button" class="btn" id="measU">Undo</button><button type="button" class="btn" id="measC">Hapus</button></div></div><div id="psHint" class="pshint" hidden></div><div id="osmNote" class="osmnote" hidden>Peta dasar gak bisa dimuat di sini. Cek koneksi internet, peta jalan dan citra satelit butuh sinyal. Zona dan titik tetap jalan tanpa peta dasar.</div></div>
+    <div class="mapwrap"><div id="map" role="application" aria-label="Peta zona dan titik sampel"></div><div id="gpsInfo" class="gpsinfo" hidden aria-live="polite"></div><div id="ptLeg" hidden></div><div id="measBox" class="measbox" hidden aria-live="polite"><div class="mhead"><span class="mseg"><button type="button" id="measJ" class="on">Jarak</button><button type="button" id="measL">Luas</button></span><button type="button" class="mx" id="measX" aria-label="Tutup ukur">×</button></div><div id="measOut" class="mout"></div><div class="mbtns"><button type="button" class="btn" id="measU">Undo</button><button type="button" class="btn" id="measC">Hapus</button></div></div><div id="psHint" class="pshint" hidden></div><div id="osmNote" class="osmnote" hidden>Peta dasar gak bisa dimuat di sini. Cek koneksi internet, peta jalan dan citra satelit butuh sinyal. Zona dan titik tetap jalan tanpa peta dasar.</div></div>
     <p class="note">Klik zona atau titik buat lihat detailnya. Peta dasar bisa pilih peta jalan atau citra satelit (dua-duanya dari Esri) di pojok kanan atas peta, butuh internet. Kalau layer zona belum diupload, batas zona pakai versi bawaan yang udah disederhanain (toleransi 1 m).</p>
   </section>
 
@@ -2062,7 +2065,7 @@ function drawLabels(){ if(!MAP || !MAP._loaded) return; if(!LBL) LBL=L.layerGrou
       LBL.addLayer(L.marker(c,{icon:L.divIcon({className:"",html,iconSize:null}),interactive:false,keyboard:false})); } }
   if($("mLblT").checked && zm>=16){ for(const s of R.samples){ const m=PMK.get(s.i); if(!m) continue; const ll=m.getLatLng(); if(!vb.contains(ll)) continue;
       const sm=S.sim[s.i]; let v=s.ok?s.nt:NaN, sim=false; if(sm){ const q=simValue(s,sm); sim=true; v=sm.ex?NaN:q.nt1; }
-      const html=`<div class="tlbl${sim?" sim":""}"><b>${esc(s.no)}</b>${sm&&sm.ex?"dikeluarkan":isFinite(v)?rp(v):"-"}</div>`;
+      const html= PTF.field ? `<div class="tlbl"><b>${esc(s.no)}</b>${esc(ptFmt(ptRaw(s)))||"-"}</div>` : `<div class="tlbl${sim?" sim":""}"><b>${esc(s.no)}</b>${sm&&sm.ex?"dikeluarkan":isFinite(v)?rp(v):"-"}</div>`;
       LBL.addLayer(L.marker(ll,{icon:L.divIcon({className:"",html,iconSize:null,iconAnchor:[-6,8]}),interactive:false,keyboard:false})); } }
 }
 function drawSel(){ if(!MAP) return; if(SELL){ MAP.removeLayer(SELL); SELL=null; } const p=S.selZ!=null && zPolys.get(String(S.selZ)); if(!p) return;
@@ -2197,17 +2200,49 @@ function renderMap(R){
       m.on("click",e=>{ L.DomEvent.stopPropagation(e); selZone(id); zonePopup(id,c); }); MPL.addLayer(m); }); }
   drawSel();
   if(!MAP._lblHook){ MAP._lblHook=1; MAP.on("moveend",()=>drawLabels()); }
+  ptfOptions(); ptfBuild(R); ptfLegend();
   PL.clearLayers(); PMK.clear();
   if($("mPts").checked){
     const pts=[...R.samples].sort((a,b)=>(a.prob?1:0)-(b.prob?1:0));
     for(const s of pts){ if(!ptOk(s)) continue; const q=S.xy[s.i]; if(!q) continue;
-      const fc = s.isInd ? (s.ok ? "#8E24AA" : C.zero) : (s.prob==="sbr"||s.prob==="div")?C.bad : s.prob?C.warn : C.ink;
-      const m=L.circleMarker(llConv()(q[0],q[1]),{radius: s.prob?5.5:3.5, color:C.surf, weight:1.2, fillColor:fc, fillOpacity:1});
+      const fc = PTF.kind ? ptfColor(s) : s.isInd ? (s.ok ? "#8E24AA" : C.zero) : (s.prob==="sbr"||s.prob==="div")?C.bad : s.prob?C.warn : C.ink;
+      const m=L.circleMarker(llConv()(q[0],q[1]),{radius: PTF.kind?5:(s.prob?5.5:3.5), color:PTF.kind?"#222":C.surf, weight:PTF.kind?1:1.2, fillColor:fc, fillOpacity:1});
       PMK.set(s.i,m); m.bindPopup(()=>pointHtml(s)); m.on("click",e=>{ if(MEAS.on){ L.DomEvent.stopPropagation(e); m.closePopup(); measAdd(e.latlng); } }); PL.addLayer(m); }
   }
   drawLabels();
   setTimeout(()=>{ MAP.invalidateSize(); if(!mapFitted && ZL.getLayers().length){ const withS=R.zones.filter(svOk).map(z=>zPolys.get(String(z.id))).filter(Boolean); const fg=L.featureGroup(withS.length?withS:ZL.getLayers()); MAP.fitBounds(fg.getBounds().pad(0.15)); mapFitted=true; } },0);
 }
+/* ---------- isi label & warna titik dari kolom Excel ---------- */
+const PTF_SKIP=/responden|telp|telepon|handphone|\bhp\b|no\.?\s*wa|nik\b|nama pemilik|foto|^x$|^y$|lat|lon|koordinat|id survei|no urut entry/i;
+let PTF={field:"", key:null, kind:null, map:null, cls:null};
+try{ PTF.field=localStorage.getItem("znt-sbr-ptf")||""; }catch(_){}
+const PAL=["#1E88E5","#E53935","#43A047","#FB8C00","#8E24AA","#00ACC1","#6D4C41","#D81B60","#7CB342","#3949AB"];
+const FIXC={"B":"#1E88E5","R":"#E53935","TK":"#43A047"};
+const ptRaw = s => { const r=S.sample&&S.sample.recs[s.i]; if(!r||!PTF.field) return ""; const v=r[PTF.field]; return v==null?"":v; };
+function ptFmt(v){ if(v instanceof Date) return dmy(v.toISOString().slice(0,10)); if(typeof v==="number") return fmt(Math.round(v*100)/100); const t=String(v).trim(); return t.length>26?t.slice(0,25)+"…":t; }
+function ptfOptions(){ const el=$("mPtF"); if(!el||!S.sample) return; const key=S.sample;
+  if(el._key!==key){ el._key=key; const seen=new Set();
+    const fs=(S.sample.fields||[]).map(f=>f.name).filter(n=>n&&!PTF_SKIP.test(n)&&!seen.has(n)&&seen.add(n));
+    el.innerHTML=`<option value="">No. sampel + nilai tanah (warna standar)</option>`+fs.map(n=>`<option value="${esc(n)}">${esc(n.replace(/\s+/g," "))}</option>`).join("");
+    if(PTF.field && !fs.includes(PTF.field)) PTF.field=""; }
+  el.value=PTF.field; }
+function ptfBuild(R){ PTF.map=null; PTF.cls=null; PTF.kind=null; if(!PTF.field||!S.sample) return;
+  const vals=R.samples.filter(ptOk).map(ptRaw).filter(v=>v!==""&&v!=null);
+  const nums=vals.map(v=>typeof v==="number"?v:num(v)).filter(isFinite), distinct=new Set(vals.map(v=>String(v).trim()));
+  if(nums.length>=vals.length*0.8 && distinct.size>10){ PTF.kind="num"; const a=nums.slice().sort((x,y)=>x-y), q=k=>a[Math.min(a.length-1,Math.floor(a.length*k))];
+    PTF.cls=[q(.2),q(.4),q(.6),q(.8)]; PTF.cols=["#2C7BB6","#ABD9E9","#FFFFBF","#FDAE61","#D7191C"]; return; }
+  PTF.kind="cat"; const cnt=new Map(); for(const v of vals){ const k=String(v).trim(); cnt.set(k,(cnt.get(k)||0)+1); }
+  const top=[...cnt.entries()].sort((a,b)=>b[1]-a[1]).slice(0,10); PTF.map=new Map(); let k=0;
+  for(const [v,n] of top){ PTF.map.set(v,{c:FIXC[v]||PAL[k++%PAL.length],n}); }
+  PTF.other=[...cnt.entries()].filter(([v])=>!PTF.map.has(v)).reduce((a,[,n])=>a+n,0); }
+function ptfColor(s){ const v=ptRaw(s); if(v===""||v==null) return "#FFFFFF";
+  if(PTF.kind==="num"){ const x=typeof v==="number"?v:num(v); if(!isFinite(x)) return "#FFFFFF"; let i=0; while(i<4&&x>PTF.cls[i]) i++; return PTF.cols[i]; }
+  const m=PTF.map&&PTF.map.get(String(v).trim()); return m?m.c:"#9E9E9E"; }
+function ptfLegend(){ const el=$("ptLeg"); if(!el) return; if(!PTF.field||!PTF.kind){ el.hidden=true; return; } el.hidden=false;
+  const t=`<b>${esc(PTF.field.replace(/\s+/g," "))}</b>`;
+  if(PTF.kind==="num"){ const c=PTF.cls, f=x=>ptFmt(x); const rows=[`≤ ${f(c[0])}`,`${f(c[0])} – ${f(c[1])}`,`${f(c[1])} – ${f(c[2])}`,`${f(c[2])} – ${f(c[3])}`,`> ${f(c[3])}`];
+    el.innerHTML=t+rows.map((r,i)=>`<div><i style="background:${PTF.cols[i]}"></i>${r}</div>`).join("")+`<div><i style="background:#fff"></i>kosong</div>`; return; }
+  el.innerHTML=t+[...PTF.map.entries()].map(([v,o])=>`<div><i style="background:${o.c}"></i>${esc(ptFmt(v))} <span class="muted">(${fmt(o.n)})</span></div>`).join("")+(PTF.other?`<div><i style="background:#9E9E9E"></i>lainnya <span class="muted">(${fmt(PTF.other)})</span></div>`:"")+`<div><i style="background:#fff"></i>kosong</div>`; }
 /* ---------- persil: digambar per kotak canvas, data dimuat per kotak 2 km cuma pas zoom dekat ---------- */
 const PS={cache:new Map(), pend:new Map(), layer:null, minZ:17, color:"#E6007E", sel:null, err:0};
 const RE=20037508.342789244;
@@ -2399,7 +2434,7 @@ $("zt").addEventListener("click",e=>{ const c=e.target.closest("[data-zclose]");
 $("zt").addEventListener("click",e=>{ const tr=e.target.closest("tr.z"); if(!tr) return; const id=tr.dataset.z; if(S.open.has(id)) S.open.delete(id); else S.open.add(id); render(); });
 $("zt").addEventListener("click",e=>{ const b=e.target.closest("[data-map]"); if(b){ e.stopPropagation(); goMap(b.dataset.map); } }, true);
 $("mPts").onchange=()=>render();
-$("pt").addEventListener("click",e=>{ const g=e.target.closest("[data-gopt]"); if(g){ goPoint(+g.dataset.gopt); return; } const o=e.target.closest("[data-qopen]"); if(o) openSample(+o.dataset.qopen); }); $("mEmpty").onchange=()=>render(); $("mMP").onchange=()=>render(); $("mLblZ").onchange=()=>drawLabels(); $("mLblT").onchange=()=>drawLabels();
+$("pt").addEventListener("click",e=>{ const g=e.target.closest("[data-gopt]"); if(g){ goPoint(+g.dataset.gopt); return; } const o=e.target.closest("[data-qopen]"); if(o) openSample(+o.dataset.qopen); }); $("mEmpty").onchange=()=>render(); $("mMP").onchange=()=>render(); $("mPtF").onchange=e=>{ PTF.field=e.target.value; try{ localStorage.setItem("znt-sbr-ptf",PTF.field); }catch(_){} render(); }; $("mLblZ").onchange=()=>drawLabels(); $("mLblT").onchange=()=>drawLabels();
 $("opZ").addEventListener("input", applyZoneOpacity);
 $("psOn").addEventListener("change", ()=>{ if(!MAP||!PS.layer) return; if($("psOn").checked) PS.layer.addTo(MAP); else { MAP.removeLayer(PS.layer); if(PS.sel){ MAP.removeLayer(PS.sel); PS.sel=null; } } psHint(); });
 $("opP").addEventListener("input", ()=>{ $("opPv").textContent=$("opP").value+"%"; if(PS.layer) PS.layer.setOpacity(+$("opP").value/100); });

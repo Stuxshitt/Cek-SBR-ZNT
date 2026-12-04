@@ -304,6 +304,12 @@ th.urut{text-align:center}td.urut{text-align:center}
 #ptLeg b{display:block;margin-bottom:4px}#ptLeg div{display:flex;align-items:center;gap:6px;margin:2px 0}#ptLeg i{width:11px;height:11px;border-radius:50%;border:1.5px solid #333;flex:none}
 #zLeg{position:absolute;right:10px;top:120px;z-index:800;max-height:calc(100% - 140px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.78rem;max-width:260px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 #zLeg b{display:block;margin-bottom:4px}#zLeg .zctl{display:grid;gap:4px;margin:0 0 6px;padding-bottom:6px;border-bottom:1px solid var(--line)}#zLeg .zctl label{display:flex;justify-content:space-between;align-items:center;gap:6px}#zLeg .zctl select{font:inherit;font-size:.76rem;max-width:150px;padding:2px 4px}#zLeg div{display:flex;align-items:center;gap:6px;margin:2px 0}#zLeg .zl{cursor:pointer;border-radius:4px;padding:1px 3px}#zLeg .zl:hover,#zLeg .zl.on{background:var(--line)}#zLeg .zl.off{opacity:.45}#zLeg i{width:16px;height:12px;border:1px solid #333;flex:none}
+.rejp{display:inline-block;padding:2px 6px;border-radius:5px;border:1.5px dashed var(--rc);color:var(--rc);background:#fff;font:700 .68rem var(--f-mono);white-space:nowrap}
+tr.rejrow td{background:repeating-linear-gradient(135deg,rgba(198,40,40,.05) 0 6px,transparent 6px 12px)}tr.rejrow td:not(:first-child){color:var(--muted)}
+.pill.rejpill{background:#fff;color:#C62828;border:1.5px dashed #C62828;font-weight:700}
+.rejbox{margin:0 0 6px;padding:6px 8px;border-radius:6px;border:1.5px dashed var(--rc);color:var(--rc);background:#fff;font-size:.82rem}
+.tlbl.rej{border:1.5px dashed var(--rc);color:var(--rc)}
+.parwarn{margin:0 0 12px;padding:8px 12px;border-radius:8px;background:#FFF3E0;border:1.5px solid #E65100;color:#5A2600;font-size:.85rem;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:.82rem;color:var(--muted)}
 .legend .sw{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;border:1px solid var(--line)}
 .legend .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
@@ -1080,12 +1086,13 @@ svg.leaflet-image-layer.leaflet-interactive path {
   </nav>
 
   <section class="panel" id="p_zona" role="tabpanel">
+    <div class="parwarn" id="parWarn" hidden></div>
     <div class="profbar" id="profBar"></div>
     <div class="summary" id="summary"></div>
     <div class="toolbar">
       <div class="field"><span class="flabel">Jumlah titik di zona</span><div class="chips" id="nChips"></div></div>
       <div class="field"><label for="fStatus">Status</label><select id="fStatus">
-        <option value="all">Semua</option><option value="bersampel">Zona bersampel</option><option value="gagal">SBR gagal</option><option value="lolos">SBR lolos</option><option value="k2l">2 titik, SBR lolos, kurang 1</option><option value="k2g">2 titik, SBR gagal, kurang 1</option><option value="k2i">2 titik ada individualnya</option><option value="n2i1">2 normal + 1 individual (udah dinilai)</option><option value="n2i1k">2 normal + 1 individual belum dinilai</option><option value="n1i2">2 individual + 1 biasa</option><option value="i3">3+ titik individual semua</option><option value="i3v">3+ individual, udah dinilai semua</option><option value="i3k">3+ individual, ada yang belum dinilai</option><option value="satuN">1 titik sampel normal</option><option value="satuI">1 titik individual (zona khusus)</option><option value="satuIv">1 individual, udah dinilai</option><option value="satuIk">1 individual, belum dinilai</option><option value="kosong">Belum ada titik</option><option value="indiv">Sampel individual lebih dari batas</option><option value="multipart">Zona multipart</option><option value="adaSim">Ada simulasi</option></select></div>
+        <option value="all">Semua</option><option value="bersampel">Zona bersampel</option><option value="gagal">SBR gagal</option><option value="lolos">SBR lolos</option><option value="k2l">2 titik, SBR lolos, kurang 1</option><option value="k2g">2 titik, SBR gagal, kurang 1</option><option value="k2i">2 titik ada individualnya</option><option value="n2i1">2 normal + 1 individual (udah dinilai)</option><option value="n2i1k">2 normal + 1 individual belum dinilai</option><option value="n1i2">2 individual + 1 biasa</option><option value="i3">3+ titik individual semua</option><option value="i3v">3+ individual, udah dinilai semua</option><option value="i3k">3+ individual, ada yang belum dinilai</option><option value="satuN">1 titik sampel normal</option><option value="satuI">1 titik individual (zona khusus)</option><option value="satuIv">1 individual, udah dinilai</option><option value="satuIk">1 individual, belum dinilai</option><option value="kosong">Belum ada titik</option><option value="indiv">Sampel individual lebih dari batas</option><option value="multipart">Zona multipart</option><option value="adaSim">Ada simulasi</option><option value="adaTolak">Ada titik ditolak</option></select></div>
       <div class="field"><label for="fQ">Cari NOZN / surveyor</label><input type="text" id="fQ" placeholder="misal 1376 atau Sri"></div>
       <div class="spacer"></div>
       <span class="copied" id="copied1" aria-live="polite"></span>
@@ -1117,6 +1124,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
         <span><i class="dot" style="background:var(--ink)"></i>titik biasa (penawaran/transaksi)</span>
         <span><i class="dot" style="background:#8E24AA"></i>individual, udah ada nilai</span>
         <span><i class="dot" style="background:var(--zero)"></i>individual, belum ada nilai</span>
+        <span><i class="dot" style="background:#fff;border:2.5px dashed #C62828"></i>penawaran ditolak</span>
+        <span><i class="dot" style="background:#fff;border:2.5px dashed #1565C0"></i>transaksi ditolak</span>
+        <span><i class="dot" style="background:#fff;border:2.5px dashed #8E24AA"></i>individual ditolak</span>
         <span><i class="sw" style="background:rgba(230,0,126,.08);border:2px solid #E6007E"></i>persil (zoom dekat)</span>
       </div>
       <div class="spacer"></div>
@@ -1429,6 +1439,9 @@ const S = { zone:null, zoneCount: SEED?SEED.zones:0, zoneName: SEED?"Zona_Layer"
   tab:"zona", fN:"all", fStatus:"all", fKec:"", fQ:"", mJenis:"all", gSv:"", gSvs:new Set(), gKecs:new Set(), tgt:{}, sim:{} };
 let KEC_ITEMS=[], SV_ITEMS=[];
 const LS_P="znt-sbr-params-v5", LS_UI="znt-sbr-ui-v1";
+function parWarn(){ const el=$("parWarn"); if(!el) return; const d=["pen","hgb","hp","tma","waktu"].filter(k=>+S.P[k]!==+DEF_P[k]); if(!d.length||(S.P.tgl&&S.P.tgl!==DEF_P.tgl)===false&&!d.length){ el.hidden=true; return; }
+  el.hidden=false; el.innerHTML=`<span>⚠ Parameter penyesuaian di browser ini beda dari SIPENTA (${d.map(k=>k+" "+S.P[k]+"%").join(", ")}), jadi nilai tanah dari Excel survei gak bakal sama dengan Excel olah.</span><button class="btn" id="parReset">Samain ke SIPENTA</button>`;
+  $("parReset").onclick=()=>{ for(const k of ["pen","hgb","hp","tma","waktu","tgl"]) S.P[k]=DEF_P[k]; saveP(); for(const k of ["pen","hgb","hp","tma","waktu"]){ const e=$("p_"+k); if(e) e.value=S.P[k]; } render(); }; }
 function saveP(){ try{ localStorage.setItem(LS_P, JSON.stringify(S.P)); }catch(e){} }
 function loadP(){ try{ const j=JSON.parse(localStorage.getItem(LS_P)||"null"); if(j) S.P={...DEF_P, ...j}; }catch(e){} try{ const u=JSON.parse(localStorage.getItem(LS_UI)||"null"); if(u&&u.tab) S.tab=u.tab; }catch(e){} }
 function saveUI(){ try{ localStorage.setItem(LS_UI, JSON.stringify({tab:S.tab})); }catch(e){} }
@@ -1565,8 +1578,10 @@ function compute(){
   const statuses=[...new Set(all.map(s=>s.st))].sort();
   const stCount={}; for(const s of all) stCount[s.st]=(stCount[s.st]||0)+1;
   const used = all.filter(s=> stMatch(s.st));
-  const byZ=new Map(), outside=[];
-  for(const s of used){ if(s.z==null){ outside.push(s); continue; } if(!byZ.has(s.z)) byZ.set(s.z,[]); byZ.get(s.z).push(s); }
+  const byZ=new Map(), outside=[], rejZ=new Map();
+  for(const s of all) s.rej=isRej(s.st);
+  for(const s of used){ if(s.rej){ s.dev=NaN; s.sbrWo=NaN; s.prob=null; s.why=[]; if(s.z!=null){ if(!rejZ.has(s.z)) rejZ.set(s.z,[]); rejZ.get(s.z).push(s); } continue; }
+    if(s.z==null){ outside.push(s); continue; } if(!byZ.has(s.z)) byZ.set(s.z,[]); byZ.get(s.z).push(s); }
   const thr=S.P.thr;
   const mode = arr=>{ const c={}; for(const v of arr) if(v) c[v]=(c[v]||0)+1; return Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0]||""; };
   const zones=[...byZ.entries()].map(([id, ss])=>{
@@ -1590,7 +1605,7 @@ function compute(){
       if(s.kind==="div"){ if(!s.prob) s.prob="div"; }
       if(s.flags.length){ s.why.push(...s.flags); if(!s.prob) s.prob="data"; }
       if(s.kind==="indkos"){ s.why.push("sampel individual, nilai belum diisi (gak ikut SBR)"); if(!s.prob) s.prob="indkos"; } }
-    return {id, ss, good, ...st, area, req, kurang: Math.max(0, req-st.n), sbrState, nInd:inds.length, indOver, kec:mode(ss.map(s=>s.kec)), kel:mode(ss.map(s=>s.kel)), svs:[...new Set(ss.map(s=>s.sv))], bad: ss.length-good.length, probs: ss.filter(s=>s.prob)};
+    return {id, ss, good, rej: rejZ.get(id)||[], ...st, area, req, kurang: Math.max(0, req-st.n), sbrState, nInd:inds.length, indOver, kec:mode(ss.map(s=>s.kec)), kel:mode(ss.map(s=>s.kel)), svs:[...new Set(ss.map(s=>s.sv))], bad: ss.length-good.length, probs: ss.filter(s=>s.prob)};
   });
   for(const s of outside){ s.dev=NaN; s.sbrWo=NaN; s.why=["di luar semua zona", ...s.flags]; s.prob="luar"; }
   const rank={gagal:0,na:1,lolos:2};
@@ -1602,6 +1617,10 @@ function compute(){
 }
 
 const isOk = st => /disetujui|approved|terverifikasi|valid/i.test(st) && !/belum|tidak|tolak|reject|batal/i.test(st);
+const isRej = st => /tolak|reject/i.test(String(st||""));
+const rejLbl = s => `${s.isInd?"Individual":/transaksi/i.test(s.jenis||"")?"Transaksi":"Penawaran"} ditolak`;
+const rejCol = s => s.isInd?"#8E24AA":/transaksi/i.test(s.jenis||"")?"#1565C0":"#C62828";
+const rejNote = s => { const r=S.sample&&S.sample.recs[s.i]; if(!r) return ""; const k=Object.keys(r).find(k=>/persetujuan catatan|catatan persetujuan/i.test(k)); return k? String(r[k]||"").trim() : ""; };
 function stMatch(st){ const v=S.P.status; return v==="__all" || (v==="__ok" && isOk(st)) || (v==="__notok" && !isOk(st)) || st===v; }
 const nkec = k => String(k||"").replace(/^kecamatan\s*/i,"").replace(/\s+/g,"").toLowerCase();
 const svPass = sv => !S.gSvs.size || S.gSvs.has(sv);
@@ -1844,7 +1863,7 @@ function render(){
   const R=compute(); last=R;
   SIMZ=new Map(); for(const z of R.zones) if(z.ss.some(s=>S.sim[s.i]!=null)) SIMZ.set(String(z.id), simCalc(z)); const P=S.P;
   const all=R.all||[], nOk=all.filter(s=>isOk(s.st)).length;
-  const gs=$("gStatus"); gs.innerHTML=`<option value="__all">Semua status (${fmt(all.length)})</option><option value="__ok">Disetujui saja (${fmt(nOk)})</option><option value="__notok">Belum / tidak disetujui (${fmt(all.length-nOk)})</option>`+(R.statuses.length>1?`<optgroup label="Per status">${R.statuses.map(s=>`<option value="${esc(s)}">${esc(s)} (${fmt(R.stCount[s]||0)})</option>`).join("")}</optgroup>`:"");
+  const gs=$("gStatus"); gs.innerHTML=`<option value="__all">Semua status (${fmt(all.length)}) · ditolak tampil, gak dihitung</option><option value="__ok">Disetujui saja (${fmt(nOk)})</option><option value="__notok">Belum / tidak disetujui (${fmt(all.length-nOk)})</option>`+(R.statuses.length>1?`<optgroup label="Per status">${R.statuses.map(s=>`<option value="${esc(s)}">${esc(s)} (${fmt(R.stCount[s]||0)})</option>`).join("")}</optgroup>`:"");
   gs.value=P.status; if(gs.value!==P.status){ P.status="__all"; gs.value="__all"; }
   const svc={}; for(const s of R.samples) if(s.sv && kecPass(s.kec)) svc[s.sv]=(svc[s.sv]||0)+1;
   const kcc={}, kcl={}; for(const s of R.samples){ const k=nkec(s.kec); if(!k) continue; kcc[k]=(kcc[k]||0)+1; if(!kcl[k]) kcl[k]=s.kec; }
@@ -1885,6 +1904,7 @@ function render(){
     tile("kosong","bad","Belum ada titik",fmt(KOS.length),"zona kosong, akun dari pembagian SHP SIPENTA")+
     tile("indiv",Z.some(z=>z.indOver)?"bad":"",`Individual > ${P.maxInd}`,fmt(Z.filter(z=>z.indOver).length),`zona · ${fmt(Z.reduce((a,z)=>a+z.nInd,0))} sampel individual total`)+
     tile("multipart",cc.multipart?"warn":"","Zona multipart",fmt(cc.multipart),"zona yang bagiannya kepisah-pisah (lebih dari 1 poligon)")+
+    tile("adaTolak",cc.adaTolak?"warn":"","Ada titik ditolak",fmt(cc.adaTolak),cc.adaTolak?`${fmt(last.samples.filter(s=>s.rej).length)} titik ditolak; tampil tapi gak ikut SBR`:(S.P.status==="__all"?"gak ada titik ditolak di data ini (Excel olah isinya Disetujui aja)":"pilih status \"Semua status\" buat nampilin titik ditolak"))+
     tile("adaSim",cc.adaSim?"simt":"","Ada simulasi",fmt(cc.adaSim),cc.adaSim?`${fmt([...SIMZ.values()].filter(r=>r.n>=2&&r.sbr<=S.P.thr).length)} lolos setelah simulasi`:"belum ada zona yang disimulasi");
   const cN={all:Z.length,"1":0,"2":0,"3":0,"4":0}; for(const z of Z){ const k=nBucket(z.n); cN[k]=(cN[k]||0)+1; }
   $("nChips").innerHTML=[["all","Semua"],["1","1"],["2","2"],["3","3"],["4","> 3"]].map(([k,l])=>`<button class="chip" data-n="${k}" aria-pressed="${S.fN===k}">${l}<small>${cN[k]||0}</small></button>`).join("");
@@ -1895,7 +1915,7 @@ function render(){
   const KQ=KOS.filter(k=>!q || String(k.id).includes(q) || k.akun.toLowerCase().includes(q));
   XROWS=rows; XKOS= S.fStatus==="kosong" ? KQ : null;
   if(S.fStatus==="kosong") renderKosong(KQ); else renderZones(rows);
-  profRender();
+  profRender(); parWarn();
   if(S.fStatus==="all" && S.fN==="all" && !S.fKec && S.sample && KQ.length){ const tb=$("zt").querySelector("tbody");
     if(tb){ if(!rows.length) tb.innerHTML=""; tb.insertAdjacentHTML("beforeend", KQ.map(k=>`<tr class="z s-na"><td class="zn" data-l="NOZN">${esc(k.id)}</td><td colspan="7" class="muted" data-l="">Belum ada titik · akun: ${esc(k.akun)}</td><td data-l=""><button class="mbtn" data-map="${esc(k.id)}">Lihat di peta</button></td></tr>`).join("")); } }
   renderProbs(R);
@@ -1912,7 +1932,7 @@ function zoneCats(){
     satuN:z=>{ const a=tt(z); return a.length===1 && !a[0].isInd; }, satuI:z=>{ const a=tt(z); return a.length===1 && a[0].isInd; },
     i3v:z=>{ const a=tt(z); return a.length>=3 && a.every(s=>s.isInd) && a.every(indVal); }, i3k:z=>{ const a=tt(z); return a.length>=3 && a.every(s=>s.isInd) && !a.every(indVal); },
     satuIv:z=>{ const a=tt(z); return a.length===1 && a[0].isInd && indVal(a[0]); }, satuIk:z=>{ const a=tt(z); return a.length===1 && a[0].isInd && !indVal(a[0]); },
-    multipart:z=>mpParts(z.id)>1, adaSim:z=>SIMZ.has(String(z.id)) };
+    multipart:z=>mpParts(z.id)>1, adaSim:z=>SIMZ.has(String(z.id)), adaTolak:z=>!!(z.rej&&z.rej.length) };
 }
 function kosongZones(R){
   const zs=zoneSrc(); if(!zs) return [];
@@ -1937,15 +1957,15 @@ function renderZones(rows){
   const head=`<thead><tr><th>NOZN</th><th>Kecamatan · Kelurahan</th><th class="n">Luas</th><th class="n">Titik / min</th><th class="n">Nilai zona /m²</th><th class="n">Min – maks /m²</th><th>SBR</th><th>Status</th><th>SBR simulasi</th></tr></thead>`;
   const body=rows.map(z=>{
     const mn=z.good.length?Math.min(...z.good.map(s=>s.nt)):NaN, mx=z.good.length?Math.max(...z.good.map(s=>s.nt)):NaN;
-    const pills = (z.sbrState==="gagal"?`<span class="pill bad">SBR gagal</span>`:z.sbrState==="lolos"?`<span class="pill ok">SBR lolos</span>`:(z.n===0?`<span class="pill">belum ada nilai</span>`:`<span class="pill">1 titik</span>`)) + (z.kurang?`<span class="pill warn">kurang ${z.kurang} titik</span>`:"") + (z.indOver?`<span class="pill bad">${z.nInd} individual</span>`:z.nInd?`<span class="pill">${z.nInd} individual</span>`:"") + (z.ss.some(s=>S.sim[s.i]!=null)?`<span class="pill simp">⚑ ada simulasi</span>`:"");
+    const pills = (z.sbrState==="gagal"?`<span class="pill bad">SBR gagal</span>`:z.sbrState==="lolos"?`<span class="pill ok">SBR lolos</span>`:(z.n===0?`<span class="pill">belum ada nilai</span>`:`<span class="pill">1 titik</span>`)) + (z.kurang?`<span class="pill warn">kurang ${z.kurang} titik</span>`:"") + (z.indOver?`<span class="pill bad">${z.nInd} individual</span>`:z.nInd?`<span class="pill">${z.nInd} individual</span>`:"") + (z.ss.some(s=>S.sim[s.i]!=null)?`<span class="pill simp">⚑ ada simulasi</span>`:"") + (z.rej&&z.rej.length?`<span class="pill rejpill" title="${esc(z.rej.map(s=>s.no+' '+rejLbl(s).toLowerCase()).join(', '))}">✕ ${z.rej.length} ditolak</span>`:"");
     const tags = z.probs.map(s=>`<span class="ptag${s.prob==="data"?" w":s.prob==="div"?" d":s.prob==="indkos"?" g":""}" title="${esc(s.why.join("; "))}">${esc(s.no)}${idShort(s)?` <span class=\"tid\">ID ${idShort(s)}</span>`:""}${s.prob==="sbr"&&isFinite(s.dev)?` · ${sdev(s.dev)}`:s.prob==="indiv"?" · individual":s.prob==="div"?" · DIV":s.prob==="indkos"?" · individual belum dinilai":s.prob==="data"?" · data":""}</span>`).join("");
     const open=S.open.has(String(z.id));
     let det="";
     if(open){
       const zid=esc(z.id);
       det=`<tr class="det"><td colspan="9"><div class="zcard"><div class="zc-head"><div class="zc-in"><div class="zc-title"><span class="eyebrow">Rincian zona</span><b>${zid}</b><span class="sub">${esc(z.kec)} · ${esc(z.kel)}</span><span class="kpi">SBR ${z.n>1?pct(z.sbr):"-"}</span><span class="kpi">${z.n} / ${z.req} titik</span><span class="kpi">${rp(z.mean)}/m²</span></div><div class="zc-act"><button class="mbtn" data-map="${zid}">Lihat di peta</button><button class="zclose" data-zclose="${zid}" aria-label="Tutup rincian zona ${zid}">Tutup ✕</button></div></div></div>
-      <div class="zc-body">${anaHtml(z)}<div class="sec sec-pts"><div class="sec-h"><h3>Semua titik di zona ini</h3><span class="muted" style="font-size:.78rem">${z.ss.length} titik · merah = bikin SBR lewat</span></div><div class="inner"><table><thead><tr><th class="urut">No. urut</th><th>No.</th><th>No. ID</th><th>Surveyor</th><th>Tgl</th><th>Jenis data</th><th>Hak</th><th class="n">Harga</th><th class="n">LT</th><th class="n">LB</th><th>Penyusutan</th><th class="n">Nilai bangunan</th><th class="n">Nilai tanah /m²</th><th class="n">Deviasi</th><th class="n">SBR tanpa titik ini</th><th>Masalah</th><th>Peta</th></tr></thead><tbody>${
-        z.ss.slice().sort((a,b)=>(b.ok-a.ok)||Math.abs(b.dev||0)-Math.abs(a.dev||0)).map((s,k)=>`<tr class="${s.prob==="sbr"?"prob":""}${S.hl===s.i?" hl":""}"><td class="urut"><span class="bu">${k+1}</span></td><td class="mono"><span class="bn">${esc(s.no)}</span></td>${idCell(s)}<td>${esc(s.sv)}</td><td class="mono">${dmy(s.tgl)}</td><td>${esc(s.jenis)}</td><td>${esc(s.hak)}</td><td class="n">${rp(s.H)}</td><td class="n">${isFinite(s.LT)?fmt(s.LT):"-"}</td><td class="n">${s.LB?fmt(s.LB):"-"}</td><td class="mono" style="font-size:.76rem;white-space:nowrap">${s.LB?`${isFinite(s.umur)?s.umur+" th":"? th"} · ${s.kode||"-"} · ${esc(s.tabel)} → ${isFinite(s.depPct)?s.depPct+"%":"#N/A"}`:"tanah kosong"}</td><td class="n">${s.LB?rp(s.NB):"-"}</td><td class="n"><b>${s.ok?rp(s.nt):"-"}</b></td><td class="n dev${Math.abs(s.dev||0)>P.thr?" hi":""}">${isFinite(s.dev)?sdev(s.dev):"-"}</td><td class="n">${isFinite(s.sbrWo)?pct(s.sbrWo):"-"}</td><td>${s.why.map(w=>`<div class="why${s.prob==="data"?" w":""}">${esc(w)}</div>`).join("")||'<span class="muted">-</span>'}</td><td><button type="button" class="btn zpbtn" data-gopt="${s.i}"${S.xy[s.i]?"":" disabled title=\"Koordinat titik gak kebaca\""}>📍 Lihat</button></td></tr>`).join("")
+      <div class="zc-body">${anaHtml(z)}<div class="sec sec-pts"><div class="sec-h"><h3>Semua titik di zona ini</h3><span class="muted" style="font-size:.78rem">${z.ss.length} titik${z.rej&&z.rej.length?` + ${z.rej.length} ditolak (gak dihitung)`:""} · merah = bikin SBR lewat</span></div><div class="inner"><table><thead><tr><th class="urut">No. urut</th><th>No.</th><th>No. ID</th><th>Surveyor</th><th>Tgl</th><th>Jenis data</th><th>Hak</th><th class="n">Harga</th><th class="n">LT</th><th class="n">LB</th><th>Penyusutan</th><th class="n">Nilai bangunan</th><th class="n">Nilai tanah /m²</th><th class="n">Deviasi</th><th class="n">SBR tanpa titik ini</th><th>Masalah</th><th>Peta</th></tr></thead><tbody>${
+        [...z.ss.slice().sort((a,b)=>(b.ok-a.ok)||Math.abs(b.dev||0)-Math.abs(a.dev||0)), ...(z.rej||[])].map((s,k)=>`<tr class="${s.prob==="sbr"?"prob":""}${s.rej?" rejrow":""}${S.hl===s.i?" hl":""}"${s.rej&&rejNote(s)?` title="Catatan: ${esc(rejNote(s))}"`:""}><td class="urut">${s.rej?`<span class="rejp" style="--rc:${rejCol(s)}">✕ ${rejLbl(s)}</span>`:`<span class="bu">${k+1}</span>`}</td><td class="mono"><span class="bn">${esc(s.no)}</span></td>${idCell(s)}<td>${esc(s.sv)}</td><td class="mono">${dmy(s.tgl)}</td><td>${esc(s.jenis)}</td><td>${esc(s.hak)}</td><td class="n">${rp(s.H)}</td><td class="n">${isFinite(s.LT)?fmt(s.LT):"-"}</td><td class="n">${s.LB?fmt(s.LB):"-"}</td><td class="mono" style="font-size:.76rem;white-space:nowrap">${s.LB?`${isFinite(s.umur)?s.umur+" th":"? th"} · ${s.kode||"-"} · ${esc(s.tabel)} → ${isFinite(s.depPct)?s.depPct+"%":"#N/A"}`:"tanah kosong"}</td><td class="n">${s.LB?rp(s.NB):"-"}</td><td class="n"><b>${s.ok?rp(s.nt):"-"}</b></td><td class="n dev${Math.abs(s.dev||0)>P.thr?" hi":""}">${isFinite(s.dev)?sdev(s.dev):"-"}</td><td class="n">${isFinite(s.sbrWo)?pct(s.sbrWo):"-"}</td><td>${s.why.map(w=>`<div class="why${s.prob==="data"?" w":""}">${esc(w)}</div>`).join("")||'<span class="muted">-</span>'}</td><td><button type="button" class="btn zpbtn" data-gopt="${s.i}"${S.xy[s.i]?"":" disabled title=\"Koordinat titik gak kebaca\""}>📍 Lihat</button></td></tr>`).join("")
       }</tbody></table></div></div></div><div class="zc-foot"><button class="zclose" data-zclose="${zid}">▲ Tutup zona ${zid}</button></div></div></td></tr>`;
     }
     return `<tr class="z s-${z.sbrState}${open?" open":""}" data-z="${esc(z.id)}"><td class="zn"><span class="car">›</span> ${esc(z.id)}${mpParts(z.id)?`<span class="mpb" title="Multipart ${mpParts(z.id)} bagian">MP ${mpParts(z.id)}</span>`:""}</td><td>${esc(z.kec)}<div class="muted" style="font-size:.8rem">${esc(z.kel)}</div></td><td class="n">${isFinite(z.area)?(z.area/1e4).toLocaleString("id-ID",{maximumFractionDigits:1})+" Ha":"-"}</td><td class="n">${z.n} / ${z.req}${z.bad?`<div class="muted" style="font-size:.75rem">+${z.bad} gak kepakai</div>`:""}</td><td class="n"><b>${rp(z.mean)}</b></td><td class="n">${z.n>1?`${rp(mn)} – ${rp(mx)}`:"-"}</td><td>${sbrCell(z)}</td><td><div class="stk">${pills}</div></td><td>${simCellZ(z)}</td></tr>${det}`;
@@ -2067,6 +2087,7 @@ function drawLabels(){ if(!MAP || !MAP._loaded) return; if(!LBL) LBL=L.layerGrou
       const html= sr ? `<div class="zlbl sim">${isFinite(z.mean)?rp(z.mean)+" → ":""}${rp(sr.mean)}</div>` : `<div class="zlbl">${rp(z.mean)}</div>`;
       LBL.addLayer(L.marker(c,{icon:L.divIcon({className:"",html,iconSize:null}),interactive:false,keyboard:false})); } }
   if($("mLblT").checked && zm>=16){ for(const s of R.samples){ const m=PMK.get(s.i); if(!m) continue; const ll=m.getLatLng(); if(!vb.contains(ll)) continue;
+      if(s.rej){ LBL.addLayer(L.marker(ll,{icon:L.divIcon({className:"",html:`<div class="tlbl rej" style="--rc:${rejCol(s)}"><b>${esc(s.no)}</b>✕ ${rejLbl(s).toLowerCase()}</div>`,iconSize:null,iconAnchor:[-6,8]}),interactive:false,keyboard:false})); continue; }
       const sm=S.sim[s.i]; let v=s.ok?s.nt:NaN, sim=false; if(sm){ const q=simValue(s,sm); sim=true; v=sm.ex?NaN:q.nt1; }
       const html= PTF.field ? `<div class="tlbl"><b>${esc(s.no)}</b>${esc(ptFmt(ptRaw(s)))||"-"}</div>` : `<div class="tlbl${sim?" sim":""}"><b>${esc(s.no)}</b>${sm&&sm.ex?"dikeluarkan":isFinite(v)?rp(v):"-"}</div>`;
       LBL.addLayer(L.marker(ll,{icon:L.divIcon({className:"",html,iconSize:null,iconAnchor:[-6,8]}),interactive:false,keyboard:false})); } }
@@ -2142,7 +2163,7 @@ function zoneHtml(z,id){
 function zonePopup(id, latlng){ L.popup().setLatLng(latlng).setContent(zoneHtml(last&&last.zById.get(id), id)).openOn(MAP); }
 function pointHtml(s){
   const z = s.z!=null && last ? last.zById.get(String(s.z)) : null;
-  return `<b class="h">Sampel ${esc(s.no)}</b>${idShort(s)?` <span class="muted mono">· ID ${idShort(s)}</span>`:""}<div class="muted">${esc(s.sv)} · ${s.tgl?s.tgl.split("-").reverse().join("/"):"-"}</div>
+  return `${s.rej?`<div class="rejbox" style="--rc:${rejCol(s)}">✕ <b>${rejLbl(s)}</b> di SIPENTA, gak ikut hitungan SBR${rejNote(s)?`<div style="margin-top:2px">Catatan: ${esc(rejNote(s))}</div>`:""}</div>`:""}<b class="h">Sampel ${esc(s.no)}</b>${idShort(s)?` <span class="muted mono">· ID ${idShort(s)}</span>`:""}<div class="muted">${esc(s.sv)} · ${s.tgl?s.tgl.split("-").reverse().join("/"):"-"}</div>
   <div class="pp"><span>Zona</span><span>${s.z!=null?esc(s.z):"di luar zona"}</span><span>Harga</span><span>${rp(s.H)}</span><span>LT / LB</span><span>${isFinite(s.LT)?fmt(s.LT):"-"} / ${s.LB?fmt(s.LB):"-"} m²</span><span>Nilai tanah</span><span>${s.ok?rp(s.nt)+"/m²":"-"}</span>${z?`<span>Nilai zona</span><span>${rp(z.mean)}/m²</span>`:""}<span>Deviasi</span><span>${isFinite(s.dev)?sdev(s.dev):"-"}</span></div>
   ${s.why&&s.why.length?`<div style="margin-top:6px">${s.why.map(w=>`<div class="why${s.prob!=="sbr"?" w":""}" style="min-width:0">${esc(w)}</div>`).join("")}</div>`:""}
   ${S.sim[s.i]?(()=>{ const sm=S.sim[s.i], q=simValue(s,sm); return `<div class="simbox">⚑ <b>Ada simulasi</b>: ${sm.ex?"titik ini dikeluarkan dari hitungan":`harga <b>${rp(q.H1)}</b> · nilai tanah <b>${q.ok1?rp(q.nt1)+"/m²":"-"}</b>`}</div>`; })():""}
@@ -2211,6 +2232,7 @@ function renderMap(R){
   if($("mPts").checked){
     const pts=[...R.samples].sort((a,b)=>(a.prob?1:0)-(b.prob?1:0));
     for(const s of pts){ if(!ptOk(s)) continue; const q=S.xy[s.i]; if(!q) continue;
+      if(s.rej){ const m=L.circleMarker(llConv()(q[0],q[1]),{radius:6, color:rejCol(s), weight:2.5, dashArray:"3 2", fillColor:"#ffffff", fillOpacity:.95}); m.bindPopup(()=>pointHtml(s),{maxWidth:340}); PL.addLayer(m); PMK.set(s.i,m); continue; }
       const fc = PTF.kind ? ptfColor(s) : s.isInd ? (s.ok ? "#8E24AA" : C.zero) : (s.prob==="sbr"||s.prob==="div")?C.bad : s.prob?C.warn : C.ink;
       const m=L.circleMarker(llConv()(q[0],q[1]),{radius: PTF.kind?5:(s.prob?5.5:3.5), color:PTF.kind?"#222":C.surf, weight:PTF.kind?1:1.2, fillColor:fc, fillOpacity:1});
       PMK.set(s.i,m); m.bindPopup(()=>pointHtml(s)); m.on("click",e=>{ if(MEAS.on){ L.DomEvent.stopPropagation(e); m.closePopup(); measAdd(e.latlng); } }); PL.addLayer(m); }
@@ -2665,7 +2687,8 @@ async function dlZones(){
     zr.push([isFinite(+z.id)?+z.id:z.id,z.kec,z.kel,(zakOf(z.id)||[]).join(", "),mpParts(z.id)||"",isFinite(z.area)?r1(z.area/1e4):"",z.n,z.req,z.good.length,MCAT[mapCat(z)].l,zClass(zVal(z))<0?"":zClsLabel(zClass(zVal(z))),r0(z.mean),r1(z.sbr),{gagal:"gagal",lolos:"lolos",na:"belum bisa"}[z.sbrState]||"",any?"ya":"",any?r0(sc.mean):"",any?r1(sc.sbr):"",st1,z.probs.map(s=>s.no).join(", ")]);
     const rows=sc.rows.slice().sort((a,b)=>(b.s.ok-a.s.ok)||Math.abs(b.s.dev||0)-Math.abs(a.s.dev||0));
     rows.forEach((r,k)=>{ const s=r.s, dH=r.sim&&isFinite(r.H1)&&isFinite(s.H)? r.H1-s.H : "";
-      tr.push([isFinite(+z.id)?+z.id:z.id,k+1,isFinite(+s.no)?+s.no:s.no,idShort(s)||s.idn,s.sv,s.jenis,s.st,s.tgl?dmy(s.tgl):"",r0(s.LT),r.simLT?r0(r.LT):"",r0(s.LB),r.simLB?r0(r.LB1):"",r0(s.H),r.sim?r0(r.H1):"",dH===""?"":r0(dH),dH===""||!s.H?"":r1(dH/s.H*100),s.ok?r0(s.nt):"",r.sim&&r.ok1?r0(r.nt1):"",r.ex?"ya":"",s.isInd?(s.ok&&s.kind!=="indkos"?"ya, udah dinilai":"ya, belum dinilai"):"",(s.why||[]).join("; ")]); }); }
+      tr.push([isFinite(+z.id)?+z.id:z.id,k+1,isFinite(+s.no)?+s.no:s.no,idShort(s)||s.idn,s.sv,s.jenis,s.st,s.tgl?dmy(s.tgl):"",r0(s.LT),r.simLT?r0(r.LT):"",r0(s.LB),r.simLB?r0(r.LB1):"",r0(s.H),r.sim?r0(r.H1):"",dH===""?"":r0(dH),dH===""||!s.H?"":r1(dH/s.H*100),s.ok?r0(s.nt):"",r.sim&&r.ok1?r0(r.nt1):"",r.ex?"ya":"",s.isInd?(s.ok&&s.kind!=="indkos"?"ya, udah dinilai":"ya, belum dinilai"):"",(s.why||[]).join("; ")]); });
+    for(const s of (z.rej||[])) tr.push([isFinite(+z.id)?+z.id:z.id,"-",isFinite(+s.no)?+s.no:s.no,idShort(s)||s.idn,s.sv,s.jenis,s.st,s.tgl?dmy(s.tgl):"",r0(s.LT),"",r0(s.LB),"",r0(s.H),"","","",s.ok?r0(s.nt):"","","",s.isInd?"ya":"",rejLbl(s)+" (gak ikut SBR)"+(rejNote(s)?": "+rejNote(s):"")]); }
   const wb=XLSX.utils.book_new();
   const ws1=XLSX.utils.aoa_to_sheet(zr), ws2=XLSX.utils.aoa_to_sheet(tr);
   ws1["!cols"]=ZH.map((h,i)=>({wch:i===9||i===17?34:i===3?28:Math.max(10,Math.min(22,h.length+2))})); ws2["!cols"]=TH.map((h,i)=>({wch:i===20?40:i===4?24:Math.max(10,Math.min(22,h.length+2))}));

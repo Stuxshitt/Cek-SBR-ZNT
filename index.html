@@ -1971,12 +1971,12 @@ function render(){
     tile("adaSim",cc.adaSim?"simt":"","Ada simulasi",fmt(cc.adaSim),cc.adaSim?`${fmt([...SIMZ.values()].filter(r=>r.n>=2&&r.sbr<=S.P.thr).length)} lolos setelah simulasi`:"belum ada zona yang disimulasi");
   { const mb=$("mzChips"); if(S.fStatus==="masalah"){ const cm={}; for(const z of Z) for(const t of new Set((z.mz||[]).map(m=>m.t))) cm[t]=(cm[t]||0)+1; if(S.fMz&&!cm[S.fMz]) S.fMz="";
     mb.hidden=false; mb.innerHTML=`<span class="flabel">Jenis masalah</span>`+[["","Semua",cc.masalah]].concat(Object.keys(cm).sort((a,b)=>cm[b]-cm[a]).map(t=>[t,t,cm[t]])).map(([k,l,n])=>`<button class="chip" data-mz="${esc(k)}" aria-pressed="${(S.fMz||"")===k}">${esc(l)}<small>${fmt(n)}</small></button>`).join(""); } else { mb.hidden=true; mb.innerHTML=""; } }
-  const cN={all:Z.length,"1":0,"2":0,"3":0,"4":0}; for(const z of Z){ const k=nBucket(z.n); cN[k]=(cN[k]||0)+1; }
-  $("nChips").innerHTML=[["all","Semua"],["1","1"],["2","2"],["3","3"],["4","> 3"]].map(([k,l])=>`<button class="chip" data-n="${k}" aria-pressed="${S.fN===k}">${l}<small>${cN[k]||0}</small></button>`).join("");
+  const cN={all:Z.length,"1":0,"2":0,"3":0,"4":0,"6":0}; for(const z of Z){ const k=nBucket(z.n); cN[k]=(cN[k]||0)+1; if(z.n>=6) cN["6"]++; }
+  $("nChips").innerHTML=[["all","Semua"],["1","1"],["2","2"],["3","3"],["4","> 3"],["6","≥ 6"]].map(([k,l])=>`<button class="chip" data-n="${k}" aria-pressed="${S.fN===k}">${l}<small>${cN[k]||0}</small></button>`).join("");
   const kecs=[...new Set(Z.map(z=>z.kec).filter(Boolean))].sort();
   $("fStatus").value=S.fStatus;
   const q=S.fQ.trim().toLowerCase();
-  const rows=Z.filter(z=>(S.fN==="all"||nBucket(z.n)===S.fN) && (S.fStatus==="all" || CAT[S.fStatus] ? (S.fStatus==="all" || CAT[S.fStatus](z)) : (S.fStatus==="kurang"? z.kurang>0 : S.fStatus==="indiv"? z.indOver : z.sbrState===S.fStatus)) && (!S.fKec||z.kec===S.fKec) && (!q || String(z.id).includes(q) || z.svs.some(s=>s.toLowerCase().includes(q))));
+  const rows=Z.filter(z=>(S.fN==="all"||(S.fN==="6"? z.n>=6 : nBucket(z.n)===S.fN)) && (S.fStatus==="all" || CAT[S.fStatus] ? (S.fStatus==="all" || CAT[S.fStatus](z)) : (S.fStatus==="kurang"? z.kurang>0 : S.fStatus==="indiv"? z.indOver : z.sbrState===S.fStatus)) && (!S.fKec||z.kec===S.fKec) && (!q || String(z.id).includes(q) || z.svs.some(s=>s.toLowerCase().includes(q))));
   const KQ=KOS.filter(k=>!q || String(k.id).includes(q) || k.akun.toLowerCase().includes(q));
   XROWS=rows; XKOS= S.fStatus==="kosong" ? KQ : null;
   if(S.fStatus==="kosong") renderKosong(KQ); else renderZones(rows);

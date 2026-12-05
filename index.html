@@ -1685,9 +1685,15 @@ const rejNote = s => { const r=S.sample&&S.sample.recs[s.i]; if(!r) return ""; c
 function stMatch(st){ const v=S.P.status; return v==="__all" || (v==="__ok" && isOk(st)) || (v==="__notok" && !isOk(st)) || st===v; }
 const nkec = k => String(k||"").replace(/^kecamatan\s*/i,"").replace(/\s+/g,"").toLowerCase();
 const svPass = sv => !S.gSvs.size || S.gSvs.has(sv);
+/* akun per zona: murni dari kolom Penilai Tanah di Excel (semua titik, termasuk yang ditolak) */
+let ZSV=new Map();
+function buildZSV(R){ ZSV=new Map(); for(const s of (R.all||[])){ if(s.z==null||!s.sv) continue; const k=String(s.z); if(!ZSV.has(k)) ZSV.set(k,new Map()); const m=ZSV.get(k); if(!m.has(s.sv)) m.set(s.sv,{n:0,r:0}); const o=m.get(s.sv); if(s.rej) o.r++; else o.n++; } }
+const zSvHas = id => { const m=ZSV.get(String(id)); return !!m && [...m.keys()].some(v=>S.gSvs.has(v)); };
+function zAkStr(id,html){ const m=ZSV.get(String(id)); if(!m||!m.size) return html?'<span class="muted">belum ada titik di Excel</span>':"";
+  return [...m.entries()].sort((a,b)=>(b[1].n+b[1].r)-(a[1].n+a[1].r)||a[0].localeCompare(b[0])).map(([k,o])=>{ const t=`${o.n} titik${o.r?`, ${o.r} ditolak`:""}`; return html?`<b>${esc(k)}</b> <span class="muted">(${t})</span>`:`${k} (${t})`; }).join(html?"<br>":"; "); }
 const kecPass = k => !S.gKecs.size || S.gKecs.has(nkec(k));
-const svOk = z => (!S.gSvs.size || (zakOf(z.id) ? zakPass(z.id) : z.svs.some(v=>S.gSvs.has(v)))) && kecPass(z.kec);
-const ptOk = s => (svPass(s.sv) || (s.z!=null && zakPass(s.z))) && kecPass(s.kec);
+const svOk = z => (!S.gSvs.size || zSvHas(z.id)) && kecPass(z.kec);
+const ptOk = s => (svPass(s.sv) || (s.z!=null && zSvHas(s.z))) && kecPass(s.kec);
 const filtOn = () => S.gSvs.size>0 || S.gKecs.size>0;
 /* multi-pilih (kecamatan / surveyor) */
 function msSetup(id, onChange){
@@ -1921,7 +1927,7 @@ const nBucket = n => n>=4 ? "4" : String(n);
 function render(){
   renderSlots();
   if(S.sample && PROF.applied!==S.sample) profApply(); else profSync();
-  const R=compute(); last=R;
+  const R=compute(); last=R; buildZSV(R);
   qcApply(R); if(S.fStatus==="masalah" && QC.key!==S.sample && !QC.run) setTimeout(qcPersil,0);
   SIMZ=new Map(); for(const z of R.zones) if(z.ss.some(s=>S.sim[s.i]!=null)) SIMZ.set(String(z.id), simCalc(z)); const P=S.P;
   const all=R.all||[], nOk=all.filter(s=>isOk(s.st)).length;
@@ -1937,7 +1943,7 @@ function render(){
   msRender("msKec", KEC_ITEMS, S.gKecs, "Semua kecamatan", "kecamatan");
   msRender("msSv", SV_ITEMS, S.gSvs, "Semua surveyor", "surveyor");
   const fdesc=[S.gKecs.size?(S.gKecs.size===1?"Kec. "+KEC_ITEMS.find(i=>S.gKecs.has(i.v)).label:S.gKecs.size+" kecamatan"):"", S.gSvs.size?(S.gSvs.size===1?[...S.gSvs][0]:S.gSvs.size+" surveyor"):""].filter(Boolean).join(" · ");
-  $("gNote").textContent = filtOn() ? `Nampilin zona yang di-assign ke ${fdesc} di SHP SIPENTA (${ZAK_SRC}), termasuk zona dobel dan zona kosongnya, plus semua titik di zona itu. SBR dihitung dari semua titik di zona (sesuai filter status).` : (P.status!=="__all" ? "Filter status ngubah titik yang dipakai buat hitung nilai zona dan SBR." : "");
+  $("gNote").textContent = filtOn() ? `Nampilin zona yang punya titik atas nama ${fdesc} di Excel (kolom Penilai Tanah, termasuk titik ditolak), plus semua titik di zona itu walaupun punya akun lain. SBR dihitung dari semua titik di zona (sesuai filter status).` : (P.status!=="__all" ? "Filter status ngubah titik yang dipakai buat hitung nilai zona dan SBR." : "");
   const Z=R.zones.filter(svOk);
   const cnt={gagal:0,lolos:0,na:0}; for(const z of Z) cnt[z.sbrState]++;
   const CAT=zoneCats(); const cc={}; for(const k in CAT) cc[k]=Z.filter(CAT[k]).length; cc.masalah=Z.filter(z=>z.mz&&z.mz.length).length;
@@ -1963,7 +1969,7 @@ function render(){
     tile("i3k","warn","3+ individual, ada yang belum dinilai",fmt(cc.i3k),"semua individual, minimal 1 belum ada nilai di SIPENTA")+
     tile("satuIv","","1 individual, udah dinilai",fmt(cc.satuIv),"cuma 1 individual dan udah ada nilainya; kalau bukan zona khusus tetap butuh 3")+
     tile("satuIk","warn","1 individual, belum dinilai",fmt(cc.satuIk),"cuma 1 individual dan belum ada nilainya; kalau bukan zona khusus tetap butuh 3")+
-    tile("kosong","bad","Belum ada titik",fmt(KOS.length),"zona kosong, akun dari pembagian SHP SIPENTA")+
+    tile("kosong","bad","Belum ada titik",fmt(KOS.length),"zona tanpa titik yang dihitung")+
     tile("indiv",Z.some(z=>z.indOver)?"bad":"",`Individual > ${P.maxInd}`,fmt(Z.filter(z=>z.indOver).length),`zona · ${fmt(Z.reduce((a,z)=>a+z.nInd,0))} sampel individual total`)+
     tile("multipart",cc.multipart?"warn":"","Zona multipart",fmt(cc.multipart),"zona yang bagiannya kepisah-pisah (lebih dari 1 poligon)")+
     tile("masalah",cc.masalah?"bad":"","Masalah",fmt(cc.masalah),QC.run?`lagi cek persil ${QC.prog}…`:QC.key===S.sample?"data dobel, titik numpuk, 2+ titik 1 persil, tanggal aneh, nilai minus, individual lebih, dll":QC.err?"cek persil gagal: "+esc(QC.err):"data dobel, titik numpuk, tanggal aneh, dll. Klik buat ikut cek 2+ titik dalam 1 persil")+
@@ -2002,12 +2008,12 @@ function zoneCats(){
 function kosongZones(R){
   const zs=zoneSrc(); if(!zs) return [];
   const has=new Set(R.zones.map(z=>String(z.id))); const svF=S.gSvs&&S.gSvs.size?S.gSvs:null;
-  return zs.zones.filter(zo=>!has.has(String(zo.id))).map(zo=>({id:zo.id, akun:akunOf(zo), area:S.areas?S.areas[zo.id]:NaN}))
-    .filter(k=>!svF || (zakOf(k.id) ? zakPass(k.id) : [...svF].some(s=>k.akun.startsWith(s))))
+  return zs.zones.filter(zo=>!has.has(String(zo.id))).map(zo=>({id:zo.id, akun:zAkStr(zo.id)||"-", area:S.areas?S.areas[zo.id]:NaN}))
+    .filter(k=>!svF || zSvHas(k.id))
     .sort((a,b)=>a.akun.localeCompare(b.akun) || (+a.id)-(+b.id));
 }
 function renderKosong(list){
-  const head=`<thead><tr><th>NOZN</th><th>Akun SIPENTA</th><th class="n">Luas</th><th></th></tr></thead>`;
+  const head=`<thead><tr><th>NOZN</th><th>Akun (dari Excel)</th><th class="n">Luas</th><th></th></tr></thead>`;
   const body=list.map(k=>`<tr class="z s-na"><td class="zn" data-l="NOZN">${esc(k.id)}</td><td data-l="Akun">${esc(k.akun)}</td><td class="n" data-l="Luas">${isFinite(k.area)?(k.area/1e4).toLocaleString("id-ID",{maximumFractionDigits:1})+" Ha":"-"}</td><td data-l=""><button class="mbtn" data-map="${esc(k.id)}">Lihat di peta</button></td></tr>`).join("");
   $("zt").innerHTML = head+`<tbody>${body||`<tr><td colspan="4" class="muted">Semua zona udah ada titiknya.</td></tr>`}</tbody>`;
 }
@@ -2231,10 +2237,10 @@ function buildZones(){
   mapSrc=src; mapFitted=false; LLsrc=null;
 }
 function zoneHtml(z,id){
-  if(!z){ const zo=(zoneSrc()?.zones||[]).find(q=>String(q.id)===String(id)); return `<b class="h">Zona ${esc(id)}</b>${mpParts(id)?`<div style="margin:3px 0"><span class="mpflag">⚑ Multipart: ${mpParts(id)} bagian</span></div>`:""}<div class="muted" style="margin-top:4px">Belum ada titik sampel.</div>${zo?`<div style="margin-top:4px">Akun: <b>${esc(akunOf(zo))}</b></div>`:""}${z24Line(null,Z24.clickLL)}`; }
+  if(!z){ const zo=(zoneSrc()?.zones||[]).find(q=>String(q.id)===String(id)); return `<b class="h">Zona ${esc(id)}</b>${mpParts(id)?`<div style="margin:3px 0"><span class="mpflag">⚑ Multipart: ${mpParts(id)} bagian</span></div>`:""}<div class="muted" style="margin-top:4px">Belum ada titik sampel yang dihitung.</div><div style="margin-top:4px"><span class="muted">Akun (dari Excel):</span><br>${zAkStr(id,true)}</div>${z24Line(null,Z24.clickLL)}`; }
   const st = catPill(z);
   return `<b class="h">Zona ${esc(z.id)}</b> ${st}<div class="muted">${esc(z.kec)} · ${esc(z.kel)}</div>
-  ${mpParts(z.id)?`<div style="margin:3px 0"><span class="mpflag">⚑ Multipart: ${mpParts(z.id)} bagian</span></div>`:""}<div class="muted" style="margin:2px 0 4px">${esc(MCAT[mapCat(z)].l)}${isFinite(pcOf(z.id))?` · ${pcOf(z.id)} persil`:""}</div><div class="pp">${zakOf(z.id)?`<span>Akun</span><span>${esc(zakOf(z.id).join(", "))}</span>`:""}<span>Titik / min</span><span>${z.n} / ${z.req}</span><span>Nilai zona</span><span>${rp(z.mean)}/m²</span><span>SBR</span><span>${pct(z.sbr)}</span>${isFinite(z.area)?`<span>Luas</span><span>${(z.area/1e4).toLocaleString("id-ID",{maximumFractionDigits:1})} Ha</span>`:""}${z.nInd?`<span>Individual</span><span>${z.nInd}${z.indOver?" (lebih)":""}</span>`:""}${z.probs.length?`<span>Bermasalah</span><span>${z.probs.map(s=>esc(s.no)).join(", ")}</span>`:""}</div>
+  ${mpParts(z.id)?`<div style="margin:3px 0"><span class="mpflag">⚑ Multipart: ${mpParts(z.id)} bagian</span></div>`:""}<div class="muted" style="margin:2px 0 4px">${esc(MCAT[mapCat(z)].l)}${isFinite(pcOf(z.id))?` · ${pcOf(z.id)} persil`:""}</div><div class="pp"><span>Akun (Excel)</span><span>${zAkStr(z.id,true)}</span><span>Titik / min</span><span>${z.n} / ${z.req}</span><span>Nilai zona</span><span>${rp(z.mean)}/m²</span><span>SBR</span><span>${pct(z.sbr)}</span>${isFinite(z.area)?`<span>Luas</span><span>${(z.area/1e4).toLocaleString("id-ID",{maximumFractionDigits:1})} Ha</span>`:""}${z.nInd?`<span>Individual</span><span>${z.nInd}${z.indOver?" (lebih)":""}</span>`:""}${z.probs.length?`<span>Bermasalah</span><span>${z.probs.map(s=>esc(s.no)).join(", ")}</span>`:""}</div>
   ${SIMZ.has(String(z.id))?`<div class="simbox">⚑ <b>Ada simulasi</b>: ${simLine(SIMZ.get(String(z.id)))}</div>`:""}
   ${z.mz&&z.mz.length?`<div class="mzbox"><b>⚠ Masalah</b>${z.mz.map(m=>`<div>${esc(m.t)}: ${esc(m.d)}</div>`).join("")}</div>`:""}
   ${z24Line(z,Z24.clickLL)}
@@ -2292,7 +2298,7 @@ function renderMap(R){
     const z0=R.zById.get(id), z = z0 && svOk(z0) ? z0 : null;
     const zw=+$("zW").value;
     if(z0 && !z) p._bs = {color:"#8C9792", weight:.6, opacity:.7, fillColor:"#8C9792", fillOpacity:0, cs:0};   // zona bersampel yang gak masuk filter
-    else if(!z) p._bs = showEmpty && kecPass(zoneGeoKec(id,p)) && (!S.gSvs.size || !zakOf(id) || zakPass(id)) ?{color:MCAT.kosong.s, weight:zw, opacity:1, fillColor:MCAT.kosong.f, fillOpacity:MCAT.kosong.o, cs:1}:{opacity:0, fillOpacity:0, cs:0};
+    else if(!z) p._bs = showEmpty && kecPass(zoneGeoKec(id,p)) && (!S.gSvs.size || zSvHas(id)) ?{color:MCAT.kosong.s, weight:zw, opacity:1, fillColor:MCAT.kosong.f, fillOpacity:MCAT.kosong.o, cs:1}:{opacity:0, fillOpacity:0, cs:0};
     else { const k=mapCat(z), m=MCAT[k];
       const col = k==="gagal"?C.bad : k==="lolos"?C.ok : m.f;
       p._bs = ZMODE!=="status" ? zNilaiStyle(z,zw) : {color:m.s, weight: m.d? zw+1 : zw, opacity:1, fillColor:col, fillOpacity:m.o, dashArray:m.d||null, cs:1}; }
@@ -2837,14 +2843,14 @@ const catLabel = () => { const o=$("fStatus"); const t=o&&o.options[o.selectedIn
 async function dlZones(){
   const R=last; if(!R||!S.sample) return; const p=profAct();
   const r0=v=>isFinite(v)?Math.round(v):"", r1=v=>isFinite(v)?Math.round(v*10)/10:"";
-  const ZH=["NOZN","Kecamatan","Kelurahan","Akun SIPENTA","Multipart (bagian)","Luas (Ha)","Jumlah titik","Minimal titik","Titik bernilai (SBR)","Kategori","Kelas nilai zona","Nilai zona asli (Rp/m2)","SBR asli (%)","Status asli","Ada simulasi","Nilai zona simulasi (Rp/m2)","SBR simulasi (%)","Status simulasi","Titik bermasalah","Masalah data"];
+  const ZH=["NOZN","Kecamatan","Kelurahan","Akun (dari Excel)","Multipart (bagian)","Luas (Ha)","Jumlah titik","Minimal titik","Titik bernilai (SBR)","Kategori","Kelas nilai zona","Nilai zona asli (Rp/m2)","SBR asli (%)","Status asli","Ada simulasi","Nilai zona simulasi (Rp/m2)","SBR simulasi (%)","Status simulasi","Titik bermasalah","Masalah data"];
   const TH=["NOZN","No. urut di zona","No. sampel","No. ID","Surveyor","Jenis data","Status SIPENTA","Tanggal","LT asli (m2)","LT simulasi","LB asli (m2)","LB simulasi","Harga asli (Rp)","Harga simulasi (Rp)","Selisih harga (Rp)","Selisih (%)","Nilai tanah asli (Rp/m2)","Nilai tanah simulasi (Rp/m2)","Dikeluarkan di simulasi","Individual","Masalah"];
   if(Z24.data && zPolys.size){ ZH.push("Nilai ZNT 2024 (Rp/m2)","Zona ZNT 2024","Perubahan vs 2024 (%)"); }
   const zr=[ZH], tr=[TH];
-  if(XKOS){ for(const k of XKOS) zr.push([k.id,"","",k.akun,mpParts(k.id)||"",isFinite(k.area)?r1(k.area/1e4):"",0,"","","belum ada titik","","","","","","","","","",""]); }
+  if(XKOS){ for(const k of XKOS) zr.push([k.id,"","",zAkStr(k.id),mpParts(k.id)||"",isFinite(k.area)?r1(k.area/1e4):"",0,"","","belum ada titik","","","","","","","","","",""]); }
   for(const z of XROWS){ const sc=simCalc(z), any=sc.rows.some(r=>r.sim), thr=S.P.thr;
     const st1= !any? "" : sc.n<2? "belum bisa dihitung" : sc.sbr<=thr? "lolos" : "gagal";
-    zr.push([isFinite(+z.id)?+z.id:z.id,z.kec,z.kel,(zakOf(z.id)||[]).join(", "),mpParts(z.id)||"",isFinite(z.area)?r1(z.area/1e4):"",z.n,z.req,z.good.length,MCAT[mapCat(z)].l,zClass(zVal(z))<0?"":zClsLabel(zClass(zVal(z))),r0(z.mean),r1(z.sbr),{gagal:"gagal",lolos:"lolos",na:"belum bisa"}[z.sbrState]||"",any?"ya":"",any?r0(sc.mean):"",any?r1(sc.sbr):"",st1,z.probs.map(s=>s.no).join(", "), (z.mz||[]).map(m=>m.t+": "+m.d).join("; "), ...(Z24.data&&zPolys.size?(()=>{ const g=z24Of(z.id), d=z24Pct(z); return [g?g.v:"", g?g.z:"", isFinite(d)?Math.round(d*10)/10:""]; })():[])]);
+    zr.push([isFinite(+z.id)?+z.id:z.id,z.kec,z.kel,zAkStr(z.id),mpParts(z.id)||"",isFinite(z.area)?r1(z.area/1e4):"",z.n,z.req,z.good.length,MCAT[mapCat(z)].l,zClass(zVal(z))<0?"":zClsLabel(zClass(zVal(z))),r0(z.mean),r1(z.sbr),{gagal:"gagal",lolos:"lolos",na:"belum bisa"}[z.sbrState]||"",any?"ya":"",any?r0(sc.mean):"",any?r1(sc.sbr):"",st1,z.probs.map(s=>s.no).join(", "), (z.mz||[]).map(m=>m.t+": "+m.d).join("; "), ...(Z24.data&&zPolys.size?(()=>{ const g=z24Of(z.id), d=z24Pct(z); return [g?g.v:"", g?g.z:"", isFinite(d)?Math.round(d*10)/10:""]; })():[])]);
     const rows=sc.rows.slice().sort((a,b)=>(b.s.ok-a.s.ok)||Math.abs(b.s.dev||0)-Math.abs(a.s.dev||0));
     rows.forEach((r,k)=>{ const s=r.s, dH=r.sim&&isFinite(r.H1)&&isFinite(s.H)? r.H1-s.H : "";
       tr.push([isFinite(+z.id)?+z.id:z.id,k+1,isFinite(+s.no)?+s.no:s.no,idShort(s)||s.idn,s.sv,s.jenis,s.st,s.tgl?dmy(s.tgl):"",r0(s.LT),r.simLT?r0(r.LT):"",r0(s.LB),r.simLB?r0(r.LB1):"",r0(s.H),r.sim?r0(r.H1):"",dH===""?"":r0(dH),dH===""||!s.H?"":r1(dH/s.H*100),s.ok?r0(s.nt):"",r.sim&&r.ok1?r0(r.nt1):"",r.ex?"ya":"",s.isInd?(s.ok&&s.kind!=="indkos"?"ya, udah dinilai":"ya, belum dinilai"):"",(s.why||[]).join("; ")]); });
